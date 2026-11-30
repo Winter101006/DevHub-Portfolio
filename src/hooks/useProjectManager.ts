@@ -105,6 +105,8 @@ export function useProjectManager() {
         repoName: project.repoName,
         title: project.title,
         category: project.category,
+        year: project.year,
+        order: project.order,
         tagline: project.tagline,
         overview: project.overview,
         technicalHighlights: project.technicalHighlights,
@@ -114,6 +116,7 @@ export function useProjectManager() {
         liveUrl: project.liveUrl,
         githubUrl: project.githubUrl,
         serverType: project.serverType,
+        keepAlive: project.keepAlive,
         icon: project.icon,
         accentColor: project.accentColor,
         pinned: true,
@@ -143,7 +146,18 @@ export function useProjectManager() {
           persistConfig({
             ...config,
             pinnedProjects: config.pinnedProjects.map((p) =>
-              (p.repoName || p.id).toLowerCase() === key ? entry : p
+              (p.repoName || p.id).toLowerCase() === key
+                ? {
+                    ...p,
+                    ...entry,
+                    year: entry.year ?? p.year,
+                    order: entry.order ?? p.order,
+                    architectureSummary:
+                      entry.architectureSummary ?? p.architectureSummary,
+                    metrics: entry.metrics ?? p.metrics,
+                    accentColor: entry.accentColor ?? p.accentColor,
+                  }
+                : p
             ),
           });
           return;
@@ -152,7 +166,18 @@ export function useProjectManager() {
           persistConfig({
             ...config,
             customProjects: config.customProjects.map((c) =>
-              c.id.toLowerCase() === entry.id.toLowerCase() ? entry : c
+              c.id.toLowerCase() === entry.id.toLowerCase()
+                ? {
+                    ...c,
+                    ...entry,
+                    year: entry.year ?? c.year,
+                    order: entry.order ?? c.order,
+                    architectureSummary:
+                      entry.architectureSummary ?? c.architectureSummary,
+                    metrics: entry.metrics ?? c.metrics,
+                    accentColor: entry.accentColor ?? c.accentColor,
+                  }
+                : c
             ),
           });
           return;

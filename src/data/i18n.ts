@@ -1,4 +1,11 @@
-import type { CategoryId, DevHubProject, Language, ProjectMetric } from '../types/project';
+import type {
+  CategoryId,
+  DevHubProject,
+  Language,
+  ProjectConfigEntry,
+  ProjectMetric,
+} from '../types/project';
+import { DEFAULT_PROJECTS_CONFIG } from './projectsConfig';
 
 interface ProjectTranslation {
   title: string;
@@ -15,16 +22,16 @@ export const PROJECT_EN_TRANSLATIONS: Record<string, ProjectTranslation> = {
     tagline:
       'Diachronic Lexical Semantic Change Detection for Swedish corpora using BGE-M3 Embeddings and Graph Label Propagation.',
     overview:
-      'Addresses diachronic lexical semantic shift across historical Swedish time periods. Extracts multi-layer contextual token representations, constructs semantic similarity graphs, and validates via strict Leave-One-Lemma-Out cross-validation (achieving 0.87+ F1-score on Task 1a).',
+      'Addresses diachronic lexical semantic shift across historical Swedish corpora. Directly designed the multi-layer BGE-M3 embedding pipeline, semantic similarity graph, and Leave-One-Lemma-Out (LOLO) cross-validation protocol, achieving 0.87+ F1 on Task 1a.',
     technicalHighlights: [
       'Dense contextual representation extraction via BGE-M3 with Layer Fusion and ±1 neighboring context token window expansion.',
-      'Cross-period semantic similarity graph construction paired with Graph Label Propagation to cluster and quantify sense distribution shift (0.87+ on Task 1a).',
+      'Cross-period semantic similarity graph construction paired with Graph Label Propagation to cluster and quantify sense shift (0.87+ F1 on Task 1a under LOLO CV).',
       'Rigorous Leave-One-Lemma-Out (LOLO) cross-validation protocol preventing target lemma leakage during hyperparameter optimization.',
     ],
     architectureSummary:
       'Diachronic Swedish Corpora → BGE-M3 Layer Fusion Embeddings → Similarity Graph → Graph Label Propagation → Leave-One-Lemma-Out CV',
     metrics: [
-      { label: 'Task 1a Score', value: '0.87+' },
+      { label: 'Task 1a (LOLO CV)', value: '0.87+ F1' },
       { label: 'Embeddings', value: 'BGE-M3' },
       { label: 'Algorithm', value: 'Label Propagation' },
       { label: 'Validation', value: 'LOLO Cross-Val' },
@@ -35,7 +42,7 @@ export const PROJECT_EN_TRANSLATIONS: Record<string, ProjectTranslation> = {
     tagline:
       'Interactive prerequisite course graph and Hybrid RAG AI academic advisor for VNU-HUS Computer Science students.',
     overview:
-      'Digitizes all 61 courses (129 credits under Decision 3568) of the Computer & Information Science program at VNU-HUS. Features degree progress tracking, 4.0/10.0 CPA simulation, D/D+ retake policy validation, and an AI Advisor.',
+      'Digitizes all 61 courses (129 credits under Decision 3568) of Computer & Information Science at VNU-HUS. Built end-to-end: @xyflow/react prerequisite graph, 4.0/10.0 CPA simulator, and FastAPI Hybrid RAG backend over 67 syllabus chunks.',
     technicalHighlights: [
       'Interactive directed graph for 61 courses built with @xyflow/react supporting both Mandatory Prerequisites and Knowledge Graph views.',
       'VNU-compliant 4.0 & 10.0 CPA simulator with semester grade forecasting and compatibility scoring across 6 engineering career tracks.',
@@ -50,32 +57,32 @@ export const PROJECT_EN_TRANSLATIONS: Record<string, ProjectTranslation> = {
       { label: 'Career Tracks', value: '6 Paths' },
     ],
   },
-  'custom-hanoi-explorer': {
-    title: 'Hanoi Explorer AI Chatbot',
+  'finance-pro': {
+    title: 'Finance Pro — AI Voice Personal Finance',
     tagline:
-      'Conversational RAG AI assistant recommending 1,360+ attractions, dining spots, and cultural landmarks in Hanoi.',
+      'Mobile-first personal finance app with real-time Vietnamese voice input, live waveform, Gemini AI and cashflow charts.',
     overview:
-      'Applies Retrieval-Augmented Generation (RAG) with ChromaDB vector search and multilingual sentence embeddings to deliver context-aware Hanoi travel recommendations and custom itineraries.',
+      'Multi-account personal finance web app (Next.js + Supabase) that logs income/expenses by voice or natural text ("mom gave 75k", "pho 45k"). Engineered the <1ms Vietnamese NLP parser, 60fps RMS audio waveform, PBKDF2-SHA256 auth, and 115 automated tests.',
     technicalHighlights: [
-      'ChromaDB vector database indexing semantic embeddings for over 1,360 cultural, dining, and entertainment venues across Hanoi.',
-      'Multilingual query encoding via paraphrase-multilingual-MiniLM-L12-v2 supporting accented/unaccented Vietnamese and English queries.',
-      'Pre-filtering by district, budget, and opening hours prior to LLM synthesis to eliminate hallucinated locations.',
+      'Sub-millisecond local Vietnamese parser (k/nghìn/lít/củ/trăm rưỡi slang, "mẹ cho 75k" = income) combined with Gemini under a 2.5s timeout, LRU cache and circuit breaker; Optimistic UI updates instantly.',
+      '60fps Web Audio API canvas waveform: flat when silent, amplitude proportional to voice loudness via RMS and an adaptive noise gate.',
+      'PBKDF2-HMAC-SHA256 (100k iterations + salt), signed session tokens, XSS sanitization, per-account data isolation (Supabase RLS) and 115 automated test scenarios.',
     ],
     architectureSummary:
-      'User Query → MiniLM-L12-v2 Multilingual Encoder → ChromaDB Vector Search (1,360+ Places) + Metadata Filter → LLM Synthesis → Web UI',
+      'Next.js 14 (Mobile-First UI) ↔ Gemini AI + Vietnamese NLP Parser ↔ Supabase Auth/PostgreSQL (RLS) with cross-device sync',
     metrics: [
-      { label: 'Vector DB', value: 'ChromaDB' },
-      { label: 'Knowledge Base', value: '1,360+ Places' },
-      { label: 'Embedding', value: 'MiniLM-L12-v2' },
-      { label: 'Architecture', value: 'Hybrid RAG' },
+      { label: 'Test Suite', value: '115/115 PASS' },
+      { label: 'Voice UI', value: 'RMS 60fps' },
+      { label: 'Security', value: 'PBKDF2-SHA256' },
+      { label: 'AI Engine', value: 'Gemini + NLP' },
     ],
   },
   'finance-tracker-backend_new': {
     title: 'Personal Finance Tracker',
     tagline:
-      'Full-Stack personal finance and cashflow analytics platform built with Java 21 Spring Boot, Neon PostgreSQL, and Render.',
+      'Full-Stack personal finance and 12-month cashflow analytics platform built with Java 21 Spring Boot, Neon PostgreSQL, and Docker.',
     overview:
-      'Solves real-time income/expense tracking, budget categorization, and 12-month cashflow visualization. Containerized with Docker on Render backed by Neon PostgreSQL and Uptime Monitors for instant 24/7 response.',
+      'Solves real-time income/expense tracking, budget categorization, and 12-month cashflow visualization. Built the layered MVC/JPA Criteria backend in Java 21 Spring Boot, Neon PostgreSQL schema, JUnit 5 + MockMvc tests, and Docker deployment on Render.',
     technicalHighlights: [
       'Clean layered MVC & RESTful architecture (Controller – Service – Repository – JPA Criteria Specifications) built on Java 21 and Spring Boot.',
       'Cloud persistence with Spring Data JPA + Neon Serverless PostgreSQL and strict Jakarta Bean Validation rules.',
@@ -86,36 +93,76 @@ export const PROJECT_EN_TRANSLATIONS: Record<string, ProjectTranslation> = {
     metrics: [
       { label: 'Backend', value: 'Java 21 / Spring' },
       { label: 'Database', value: 'Neon PostgreSQL' },
-      { label: 'Availability', value: '24/7 Monitored' },
       { label: 'Testing', value: 'JUnit 5 + MockMvc' },
+      { label: 'Deploy', value: 'Docker / Render' },
     ],
   },
-  'finance-pro': {
-    title: 'Finance Pro — AI Voice Personal Finance',
+  Game_Micute: {
+    title: 'KawaiiCraft V2.0 — 3D Co-op World',
     tagline:
-      'Mobile-first personal finance app with real-time Vietnamese voice input, live waveform, Gemini AI and cashflow charts.',
+      '4-season 3D Voxel web game with real-time 2-player Co-op, WebGL-optimized for 60 FPS on integrated-GPU laptops.',
     overview:
-      'Multi-account personal finance web app (Next.js + Supabase) that logs income/expenses by voice or natural text ("mom gave 75k", "pho 45k"), correctly separates money in vs. out, supports multiple wallets, Donut + 12-month cashflow charts, and Detailed / Simple interfaces tuned for phones.',
+      'Browser-native 3D sandbox with three 320×320 worlds and 11 interactive mini-games. Built procedural Canvas textures, InstancedMesh draw-call batching, and 15Hz Firebase RTDB co-op sync, holding steady 60 FPS (measured on desktop Chrome 1080p, laptop iGPU).',
     technicalHighlights: [
-      'Sub-millisecond local Vietnamese parser (k/nghìn/lít/củ/trăm rưỡi slang, "mẹ cho 75k" = income) combined with Gemini under a 2.5s timeout, LRU cache and circuit breaker; Optimistic UI updates instantly.',
-      '60fps Web Audio API canvas waveform: flat when silent, amplitude proportional to voice loudness via RMS and an adaptive noise gate.',
-      'PBKDF2-HMAC-SHA256 (100k iterations + salt), signed session tokens, XSS sanitization, per-account data isolation (Supabase RLS) and 115 automated test scenarios.',
+      'WebGL/Three.js optimization using procedural HTML5 Canvas textures (36 voxel materials generated in RAM), InstancedMesh, and hidden-face culling — steady 60 FPS measured on desktop Chrome (Intel UHD iGPU laptop, 1080p viewport, 320×320 world).',
+      'Real-time 2-player Co-op synchronization over Firebase Realtime Database (15Hz network tickrate paired with 60 FPS client-side Lerp interpolation).',
+      '11 interactive mini-games (Hide & Seek, Heart Maze, Swing, Ferris Wheel, 100 HP Arena), Delta Compression world saves, and Web Audio API synth music.',
     ],
     architectureSummary:
-      'Next.js 14 (Mobile-First UI) ↔ Gemini AI + Vietnamese NLP Parser ↔ Supabase Auth/PostgreSQL (RLS) with local fallback',
+      'Three.js + HTML5 Canvas Procedural Engine ↔ Firebase Realtime Database (15Hz Sync + 60FPS Lerp) ↔ Vercel Edge',
     metrics: [
-      { label: 'Voice', value: 'Waveform 60fps' },
-      { label: 'Security', value: 'PBKDF2-SHA256' },
-      { label: 'AI Engine', value: 'Gemini + NLP' },
-      { label: 'Test Cases', value: '115 PASS' },
+      { label: 'Chrome · iGPU', value: '60 FPS (1080p)' },
+      { label: 'World Scale', value: '3 × 320×320' },
+      { label: 'Minigames', value: '11 Modes' },
+      { label: 'Netcode', value: 'Firebase 15Hz' },
+    ],
+  },
+  'student-productivity-ml': {
+    title: 'Student Productivity & Spending ML Pipelines',
+    tagline:
+      'End-to-End Machine Learning pipelines analyzing student consumption and digital distraction with an interactive Streamlit dashboard.',
+    overview:
+      'Executes zero-leakage preprocessing, PCA/SVD dimensionality reduction, K-Means/GMM/DBSCAN clustering, and a 7-classifier benchmark across 3.5K–20K student records, reaching ROC-AUC > 0.93 with an interactive Streamlit dashboard.',
+    technicalHighlights: [
+      'Industrial zero-leakage preprocessing pipeline (Median/Mode imputation, IQR outlier capping, 35-dimensional encoding, and Z-Score standardization).',
+      'Dimensionality reduction comparing PCA (90% variance in 23 components) vs TruncatedSVD and clustering across K-Means, GMM (BIC/AIC), and DBSCAN.',
+      '7-classifier experimental matrix (SVM, MLP, LogReg, Decision Tree...) with overfitting regularization (ROC-AUC > 0.93) and Ridge regression analysis.',
+    ],
+    architectureSummary:
+      'Raw Behavioral Datasets → Zero-Leakage Preprocessing → PCA/SVD + K-Means/GMM → 7-Classifier Benchmark & Ridge Regression → Streamlit App',
+    metrics: [
+      { label: 'ROC-AUC', value: '> 0.93' },
+      { label: 'Dataset', value: '3.5K – 20K rows' },
+      { label: 'Benchmark', value: '7 Classifiers' },
+      { label: 'Dashboard', value: 'Streamlit' },
+    ],
+  },
+  'custom-hanoi-explorer': {
+    title: 'Hanoi Explorer AI Chatbot',
+    tagline:
+      'Conversational RAG AI assistant recommending 1,360+ attractions, dining spots, and cultural landmarks in Hanoi.',
+    overview:
+      'Applies Retrieval-Augmented Generation (RAG) with ChromaDB vector search and MiniLM-L12-v2 multilingual embeddings to recommend Hanoi destinations filtered by district, budget, and opening hours.',
+    technicalHighlights: [
+      'ChromaDB vector database indexing semantic embeddings for over 1,360 cultural, dining, and entertainment venues across Hanoi.',
+      'Multilingual query encoding via paraphrase-multilingual-MiniLM-L12-v2 supporting accented/unaccented Vietnamese and English queries.',
+      'Pre-filtering by district, budget, and opening hours prior to LLM synthesis to minimize hallucinated locations.',
+    ],
+    architectureSummary:
+      'User Query → MiniLM-L12-v2 Multilingual Encoder → ChromaDB Vector Search (1,360+ Places) + Metadata Filter → LLM Synthesis → Web UI',
+    metrics: [
+      { label: 'Knowledge Base', value: '1,360+ Places' },
+      { label: 'Vector DB', value: 'ChromaDB' },
+      { label: 'Embedding', value: 'MiniLM-L12-v2' },
+      { label: 'Architecture', value: 'Hybrid RAG' },
     ],
   },
   'custom-nutrition-ai': {
     title: 'Student Nutrition & Calorie AI Tracker',
     tagline:
-      'Smart nutrition tracker computing biometric indices (BMI, BMR, TDEE, Macros) and parsing Vietnamese meals via LLM.',
+      'Smart nutrition tracker computing BMI/BMR/TDEE indices and parsing Vietnamese meals into macros via LLM.',
     overview:
-      'Streamlines daily energy and macro tracking for students using a standardized Vietnamese food database, enabling natural-language meal logging parsed automatically into calories and Protein–Carb–Fat ratios by LLM.',
+      'Streamlines daily energy and macro tracking for students using a standardized Vietnamese food database, parsing natural-language meal logs via LLM into calories and Protein–Carb–Fat targets.',
     technicalHighlights: [
       'Medical-grade biometric calculation engine (BMI, Mifflin-St Jeor BMR, activity-adjusted TDEE) with dynamic macro split targets.',
       'Standardized nutritional database tailored for Vietnamese dishes (Pho, Bun Cha, Com Tam...) mapped to practical serving units.',
@@ -130,66 +177,66 @@ export const PROJECT_EN_TRANSLATIONS: Record<string, ProjectTranslation> = {
       { label: 'Analytics', value: 'Macro Ratios' },
     ],
   },
-  Game_Micute: {
-    title: 'KawaiiCraft V2.0 — 3D Co-op World',
-    tagline:
-      '4-season multi-biome 3D Voxel web game with real-time 2-player Co-op, engineered for smooth 60 FPS on low-end laptops.',
-    overview:
-      'Browser-native 3D sandbox featuring a 4-season continent and interactive couple mini-games. Supports 1-click real-time 2-player multiplayer via Firebase Realtime Database and custom HTML5 Canvas/WebGL optimizations.',
-    technicalHighlights: [
-      'WebGL/Three.js optimization using procedural HTML5 Canvas textures (36 voxel materials generated in RAM), InstancedMesh, and hidden-face culling for locked 60 FPS.',
-      'Real-time 2-player Co-op synchronization over Firebase Realtime Database (15Hz network tickrate paired with 60 FPS client-side Lerp interpolation).',
-      '11 interactive mini-games (Hide & Seek, Heart Maze, Swing, Ferris Wheel, 100 HP Arena), Delta Compression world saves, and Web Audio API synth music.',
-    ],
-    architectureSummary:
-      'Three.js + HTML5 Canvas Procedural Engine ↔ Firebase Realtime Database (15Hz Sync + 60FPS Lerp) ↔ Vercel Edge',
-    metrics: [
-      { label: 'Performance', value: '60 FPS' },
-      { label: 'World Scale', value: '3 × 320×320' },
-      { label: 'Minigames', value: '11 Modes' },
-      { label: 'Netcode', value: 'Firebase RTDB' },
-    ],
-  },
-  'student-productivity-ml': {
-    title: 'Student Productivity & Spending ML Pipelines',
-    tagline:
-      'End-to-End Machine Learning pipelines analyzing student consumption and digital distraction with an interactive Streamlit dashboard.',
-    overview:
-      'Executes zero-leakage preprocessing, dimensionality reduction (PCA/SVD), unsupervised clustering (K-Means, GMM, DBSCAN), and a 7-classifier benchmark with Ridge regression transformation, deployed on Streamlit.',
-    technicalHighlights: [
-      'Industrial zero-leakage preprocessing pipeline (Median/Mode imputation, IQR outlier capping, 35-dimensional encoding, and Z-Score standardization).',
-      'Dimensionality reduction comparing PCA (90% variance in 23 components) vs TruncatedSVD and clustering across K-Means, GMM (BIC/AIC), and DBSCAN.',
-      '7-classifier experimental matrix (SVM, MLP, LogReg, Decision Tree...) with overfitting regularization (ROC-AUC > 0.93) and exact Ridge regression recovery.',
-    ],
-    architectureSummary:
-      'Raw Behavioral Datasets → Zero-Leakage Preprocessing → PCA/SVD + K-Means/GMM → 7-Classifier Benchmark & Ridge Regression → Streamlit App',
-    metrics: [
-      { label: 'Dataset', value: '3.5K – 20K rows' },
-      { label: 'Benchmark', value: '7 Classifiers' },
-      { label: 'ROC-AUC', value: '> 0.93' },
-      { label: 'Dashboard', value: 'Streamlit' },
-    ],
-  },
 };
 
+const DEFAULT_VI_LOOKUP: Record<string, ProjectConfigEntry> = (() => {
+  const map: Record<string, ProjectConfigEntry> = {};
+  for (const entry of [
+    ...DEFAULT_PROJECTS_CONFIG.pinnedProjects,
+    ...DEFAULT_PROJECTS_CONFIG.customProjects,
+  ]) {
+    map[entry.id] = entry;
+    if (entry.repoName) {
+      map[entry.repoName] = entry;
+    }
+  }
+  return map;
+})();
+
+/**
+ * Localizes a project into EN while preserving any field that the user has
+ * locally customized inside Manage Hub (avoiding stale EN overwrites).
+ */
 export function localizeProject(project: DevHubProject, lang: Language): DevHubProject {
   if (lang === 'vi') return project;
-  const en = PROJECT_EN_TRANSLATIONS[project.id] || (project.repoName ? PROJECT_EN_TRANSLATIONS[project.repoName] : undefined);
-  if (!en) {
-    return {
-      ...project,
-      tagline: project.tagline,
-      overview: project.overview,
-    };
-  }
+
+  const key =
+    PROJECT_EN_TRANSLATIONS[project.id]
+      ? project.id
+      : project.repoName && PROJECT_EN_TRANSLATIONS[project.repoName]
+        ? project.repoName
+        : null;
+
+  if (!key) return project;
+
+  const en = PROJECT_EN_TRANSLATIONS[key];
+  const baseVi = DEFAULT_VI_LOOKUP[key];
+
+  const isUnmodified = <T,>(current: T, baseline: T | undefined) => {
+    if (baseline === undefined) return true;
+    return JSON.stringify(current) === JSON.stringify(baseline);
+  };
+
   return {
     ...project,
-    title: en.title,
-    tagline: en.tagline,
-    overview: en.overview,
-    technicalHighlights: en.technicalHighlights,
-    architectureSummary: en.architectureSummary ?? project.architectureSummary,
-    metrics: en.metrics ?? project.metrics,
+    title: isUnmodified(project.title, baseVi?.title) ? en.title : project.title,
+    tagline: isUnmodified(project.tagline, baseVi?.tagline) ? en.tagline : project.tagline,
+    overview: isUnmodified(project.overview, baseVi?.overview) ? en.overview : project.overview,
+    technicalHighlights: isUnmodified(
+      project.technicalHighlights,
+      baseVi?.technicalHighlights
+    )
+      ? en.technicalHighlights
+      : project.technicalHighlights,
+    architectureSummary:
+      en.architectureSummary &&
+      isUnmodified(project.architectureSummary, baseVi?.architectureSummary)
+        ? en.architectureSummary
+        : project.architectureSummary,
+    metrics:
+      en.metrics && isUnmodified(project.metrics, baseVi?.metrics)
+        ? en.metrics
+        : project.metrics,
   };
 }
 
@@ -230,41 +277,28 @@ export const UI_DICT = {
       launcherMode: 'Dev Launcher',
       searchTitle: 'Tìm kiếm nhanh (Ctrl + K)',
       themeToggle: 'Chuyển giao diện Sáng / Tối',
+      openMenu: 'Mở menu điều hướng',
+      closeMenu: 'Đóng menu điều hướng',
     },
     hero: {
-      statusBadge: 'Sẵn sàng cho vị trí Thực tập AI/ML & Full-Stack (2026–2027)',
-      roleSubtitle: 'CS Undergraduate (K69) @ VNU University of Science (ĐH KHTN – ĐHQGHN)',
+      statusBadge: 'Tìm kiếm cơ hội Thực tập AI/ML & Full-Stack (2026–2027)',
+      roleSubtitle: 'Sinh viên KHMT (K69) · ĐH Khoa học Tự nhiên – ĐHQGHN',
       location: 'Hà Nội, Việt Nam',
       positioning:
-        'Tập trung xây dựng hệ thống phần mềm end-to-end: từ nghiên cứu mô hình Học máy & Xử lý ngôn ngữ tự nhiên (SemEval-2027, RAG Pipelines) đến thiết kế và vận hành kiến trúc Full-Stack & Cloud Production (Java Spring Boot, FastAPI, React, PostgreSQL).',
-      ctaPrimary: 'Xem Dự án tiêu biểu',
-      ctaResume: 'Tải CV (PDF)',
+        'Xây dựng hệ thống phần mềm end-to-end từ nghiên cứu NLP/ML (SemEval-2027, Hybrid RAG) đến sản phẩm Full-Stack & Cloud (Next.js, React, Spring Boot, FastAPI, PostgreSQL).',
+      ctaPrimary: 'Xem dự án',
+      ctaResume: 'Xem CV',
       ctaGithub: 'GitHub',
       ctaCopyEmail: 'Sao chép Email',
       copiedEmail: 'Đã sao chép',
-      highlights: [
-        {
-          index: '01 / NCKH NLP',
-          title: 'SemEval-2027 Task 3',
-          desc: 'Đạt 0.87+ F1-score (Task 1a) với BGE-M3 & Graph Label Propagation.',
-        },
-        {
-          index: '02 / FULL-STACK & AI',
-          title: '6+ Ứng dụng thực tế',
-          desc: 'Vận hành ổn định trên Vercel, Render & Neon PostgreSQL.',
-        },
-        {
-          index: '03 / HỌC THUẬT & CỘNG ĐỒNG',
-          title: 'VNU-HUS K69 & CLB Toán Tin (HAMIC)',
-          desc: 'Chuyên ngành Khoa học Máy tính & Thông tin (QĐ 3568).',
-        },
-      ],
     },
     projects: {
-      eyebrow: '01. DỰ ÁN TIÊU BIỂU',
-      title: 'Các Hệ Thống & Nghiên Cứu Trọng Điểm',
+      eyebrow: '01 · DỰ ÁN & CASE STUDY',
+      title: 'Dự Án Tiêu Biểu & Hệ Thống Đã Triển Khai',
       subtitle:
-        'Tuyển tập các dự án tiêu biểu từ nghiên cứu NLP/ML đến ứng dụng Web Full-Stack và đồ họa 3D thời gian thực.',
+        'Ba dự án trọng điểm đặt lên đầu kèm bằng chứng đo lường, theo sau là danh mục đầy đủ các hệ thống AI/NLP, Full-Stack và 3D Web.',
+      featuredHeading: '3 Dự án tiêu biểu',
+      moreHeading: 'Các dự án khác',
       filters: {
         all: 'Tất cả',
         'ai-ds': 'AI & NLP Research',
@@ -273,19 +307,28 @@ export const UI_DICT = {
         others: 'Khác',
       },
       searchPlaceholder: 'Lọc theo tên dự án hoặc công nghệ...',
-      liveDemo: 'Live Demo',
-      sourceCode: 'Source Code',
-      archDetails: 'Chi tiết kiến trúc',
-      statusLive: 'Live',
-      statusWaking: 'Đang đánh thức...',
-      statusCold: 'Cold Start · Chạm để thức',
-      statusResearch: 'Research / Repo',
+      liveDemo: 'Mở demo',
+      sourceCode: 'Mã nguồn',
+      archDetails: 'Xem chi tiết',
+      detailsShort: 'Chi tiết',
+      statusUnchecked: 'Chưa kiểm tra',
+      statusChecking: 'Đang kiểm tra...',
+      statusWaking: 'Đang gửi yêu cầu...',
+      statusRequestSent: 'Đã gửi yêu cầu',
+      statusOnline: 'Đang hoạt động',
+      statusUnreachable: 'Không phản hồi',
+      statusResearch: 'Mã nguồn / Nghiên cứu',
+      tableProject: 'Dự án & Định vị',
+      tableDomain: 'Lĩnh vực',
+      tableStack: 'Tech Stack',
+      tableStatus: 'Trạng thái',
+      tableActions: 'Thao tác',
       emptyTitle: 'Không tìm thấy dự án phù hợp',
       emptyDesc: 'Hãy thử chọn danh mục khác hoặc xóa từ khóa tìm kiếm.',
       resetBtn: 'Xem tất cả dự án',
     },
     research: {
-      eyebrow: '02. NGHIÊN CỨU & HÀNH TRÌNH',
+      eyebrow: '02 · NGHIÊN CỨU & HÀNH TRÌNH',
       title: 'Nghiên Cứu Khoa Học & Đào Tạo',
       items: [
         {
@@ -296,7 +339,7 @@ export const UI_DICT = {
             'Nghiên cứu bài toán Phát hiện biến đổi ngữ nghĩa từ vựng đa thời kỳ (Diachronic Lexical Semantic Change Detection) trên kho ngữ liệu lịch sử tiếng Thụy Điển.',
           bullets: [
             'Thiết kế pipeline trích xuất biểu diễn ngữ cảnh bằng mô hình đa ngữ BGE-M3 kết hợp kỹ thuật Layer Fusion.',
-            'Áp dụng thuật toán Graph Label Propagation trên đồ thị tương đồng ngữ nghĩa và kiểm định chéo Leave-One-Lemma-Out (đạt 0.87+ F1-score ở Task 1a).',
+            'Áp dụng thuật toán Graph Label Propagation trên đồ thị tương đồng ngữ nghĩa và kiểm định chéo Leave-One-Lemma-Out (đạt 0.87+ F1 ở Task 1a).',
             'Giảng viên & Cố vấn hướng dẫn: Cô Hà Mỹ Linh và anh Cao Hải An.',
           ],
         },
@@ -324,7 +367,7 @@ export const UI_DICT = {
       ],
     },
     skills: {
-      eyebrow: '03. NĂNG LỰC CÔNG NGHỆ',
+      eyebrow: '03 · NĂNG LỰC CÔNG NGHỆ',
       title: 'Tech Arsenal & Công Cụ Phát Triển',
       groups: [
         {
@@ -349,13 +392,14 @@ export const UI_DICT = {
           title: 'Full-Stack Web & Cloud Infrastructure',
           subtitle: 'Thiết kế REST API, giao diện tương tác và triển khai đám mây',
           items: [
-            'Spring Boot 4',
+            'Next.js 14',
+            'Spring Boot',
             'FastAPI',
             'React 19 / Vite',
             'Tailwind CSS',
             'Three.js & HTML5 Canvas',
             'Streamlit',
-            'PostgreSQL (Neon)',
+            'PostgreSQL (Neon / Supabase)',
             'Firebase RTDB',
             'Docker',
             'Vercel & Render',
@@ -364,44 +408,55 @@ export const UI_DICT = {
       ],
     },
     contact: {
-      eyebrow: '04. LIÊN HỆ & KẾT NỐI',
+      eyebrow: '04 · LIÊN HỆ & KẾT NỐI',
       title: 'Sẵn Sàng Cho Các Cơ Hội Thực Tập & Hợp Tác Kỹ Thuật',
       desc: 'Tôi đang tìm kiếm cơ hội Thực tập sinh AI/ML Engineer hoặc Full-Stack Developer tại Hà Nội. Hãy liên hệ qua Email hoặc GitHub để trao đổi thêm.',
-      primaryEmailLabel: 'Email cá nhân',
+      primaryEmailLabel: 'Email liên hệ',
       academicEmailLabel: 'Email học thuật (VNU-HUS)',
       copyBtn: 'Sao chép',
       sendMailBtn: 'Gửi Email trực tiếp',
-      openResumeBtn: 'Xem & Tải CV (PDF)',
+      openResumeBtn: 'Xem CV',
     },
     footer: {
       rights: 'Thiết kế theo phong cách Minimalist Engineering.',
       manageTooltip: 'Quản trị Hub (Ctrl + Shift + E)',
+      keysHint: 'Phím 1–4',
     },
     drawer: {
       close: 'Đóng',
-      taglineLabel: '01 · TÓM TẮT ĐỊNH VỊ',
-      overviewLabel: '02 · BÀI TOÁN & GIẢI PHÁP THỰC TẾ',
-      archLabel: '03 · LUỒNG KIẾN TRÚC HỆ THỐNG (DATA & SYSTEM PIPELINE)',
-      highlightsLabel: '04 · ĐIỂM NHẤN KỸ THUẬT & THUẬT TOÁN',
-      techLabel: '05 · CÔNG NGHỆ SỬ DỤNG',
+      taglineLabel: '01 · Tóm tắt định vị',
+      overviewLabel: '02 · Bài toán & giải pháp thực tế',
+      archLabel: '03 · Luồng kiến trúc hệ thống (Data & System Pipeline)',
+      highlightsLabel: '04 · Điểm nhấn kỹ thuật & thuật toán',
+      techLabel: '05 · Công nghệ sử dụng',
       pingBtn: 'Kiểm tra kết nối',
       editBtn: 'Chỉnh sửa dự án',
       githubBtn: 'Mã nguồn GitHub',
-      liveBtn: 'Mở Live Demo',
+      liveBtn: 'Mở demo',
     },
     launcher: {
       eyebrow: 'PERSONAL COMMAND CENTER',
-      title: 'Dev Launcher & Trạm Vận Hành Hệ Thống',
-      desc: 'Bảng điều khiển cá nhân dùng để kiểm tra sức khỏe server (Vercel, Render, Neon DB), mở nhanh ứng dụng và cấu hình danh sách dự án.',
-      wakeAllBtn: 'Ping & Đánh thức tất cả Server',
-      wakingAllBtn: 'Đang kiểm tra toàn bộ Server...',
-      syncGithubBtn: 'Đồng bộ GitHub API',
-      manageHubBtn: 'Mở Quản Trị Dự Án (Manage Hub)',
-      healthSectionTitle: 'Trạng thái Real-Time Services & Endpoints',
-      openApp: 'Mở App',
-      pingNow: 'Ping',
+      title: 'Dev Launcher & Trạm Vận Hành',
+      desc: 'Tìm nhanh dự án, mở ứng dụng hay dùng, theo dõi trạng thái kiểm tra endpoint (Vercel, Render, Neon DB) và quản trị danh mục.',
+      quickSearchPlaceholder: 'Tìm nhanh ứng dụng, repo hoặc công nghệ...',
+      frequentTitle: 'Mở thường xuyên',
+      wakeAllBtn: 'Kiểm tra tất cả dịch vụ',
+      wakingAllBtn: 'Đang kiểm tra...',
+      syncGithubBtn: 'Đồng bộ GitHub',
+      manageHubBtn: 'Manage Hub',
+      healthSectionTitle: 'Bảng dịch vụ & Endpoints',
+      healthNote:
+        'Kiểm tra từ trình duyệt dùng chế độ no-cors nên chỉ xác nhận đã gửi yêu cầu tới host, không đọc được mã HTTP.',
+      colService: 'Dịch vụ',
+      colPlatform: 'Nền tảng',
+      colEndpoint: 'Endpoint URL',
+      colStatus: 'Trạng thái',
+      colActions: 'Thao tác',
+      openApp: 'Mở demo',
+      pingNow: 'Kiểm tra',
       consolesTitle: 'Cloud & Admin Consoles',
-      reposTitle: 'Danh sách tất cả Dự án & GitHub Repositories',
+      reposTitle: 'Tất cả dự án & GitHub Repositories',
+      detailsBtn: 'Chi tiết →',
     },
   },
   en: {
@@ -415,41 +470,28 @@ export const UI_DICT = {
       launcherMode: 'Dev Launcher',
       searchTitle: 'Quick Command Palette (Ctrl + K)',
       themeToggle: 'Toggle Light / Dark Theme',
+      openMenu: 'Open navigation menu',
+      closeMenu: 'Close navigation menu',
     },
     hero: {
-      statusBadge: 'Available for AI/ML & Full-Stack Engineering Internships (2026–2027)',
-      roleSubtitle: 'CS Undergraduate (K69) @ VNU University of Science',
+      statusBadge: 'Open for AI/ML & Full-Stack Internships (2026–2027)',
+      roleSubtitle: 'CS Undergraduate (K69) · VNU University of Science (VNU-HUS)',
       location: 'Hanoi, Vietnam',
       positioning:
-        'Building end-to-end software systems: from researching NLP & Machine Learning models (SemEval-2027, RAG Pipelines) to architecting and operating Full-Stack & Cloud Production applications (Java Spring Boot, FastAPI, React, PostgreSQL).',
-      ctaPrimary: 'Explore Selected Works',
-      ctaResume: 'Resume (PDF)',
+        'Building end-to-end software systems from NLP/ML research (SemEval-2027, Hybrid RAG) to production Full-Stack & Cloud apps (Next.js, React, Spring Boot, FastAPI, PostgreSQL).',
+      ctaPrimary: 'View Projects',
+      ctaResume: 'View Resume',
       ctaGithub: 'GitHub',
       ctaCopyEmail: 'Copy Email',
       copiedEmail: 'Copied',
-      highlights: [
-        {
-          index: '01 / NLP RESEARCH',
-          title: 'SemEval-2027 Task 3',
-          desc: 'Achieved 0.87+ F1-score (Task 1a) with BGE-M3 & Graph Label Propagation.',
-        },
-        {
-          index: '02 / FULL-STACK & AI',
-          title: '6+ Production Systems',
-          desc: 'Deployed across Vercel, Render & Neon Serverless PostgreSQL.',
-        },
-        {
-          index: '03 / ACADEMICS & COMMUNITY',
-          title: 'VNU-HUS K69 & HAMIC Club',
-          desc: 'B.Sc. in Computer & Information Science (Decision 3568).',
-        },
-      ],
     },
     projects: {
-      eyebrow: '01. SELECTED WORKS',
-      title: 'Featured Engineering & Research Projects',
+      eyebrow: '01 · SELECTED WORKS',
+      title: 'Featured Case Studies & Systems',
       subtitle:
-        'Curated case studies spanning NLP/ML research pipelines, full-stack cloud applications, and real-time 3D web experiences.',
+        'Three flagship case studies highlighted with concrete metrics up front, followed by the full catalog across AI/NLP, Full-Stack Web, and 3D.',
+      featuredHeading: 'Top 3 Flagship Case Studies',
+      moreHeading: 'More Engineering Projects',
       filters: {
         all: 'All',
         'ai-ds': 'AI & NLP Research',
@@ -460,17 +502,26 @@ export const UI_DICT = {
       searchPlaceholder: 'Filter by project name or technology...',
       liveDemo: 'Live Demo',
       sourceCode: 'Source Code',
-      archDetails: 'Architecture Details',
-      statusLive: 'Live',
-      statusWaking: 'Waking...',
-      statusCold: 'Cold Start · Click to Wake',
+      archDetails: 'Case Study',
+      detailsShort: 'Details',
+      statusUnchecked: 'Not checked',
+      statusChecking: 'Checking...',
+      statusWaking: 'Sending request...',
+      statusRequestSent: 'Request sent',
+      statusOnline: 'Reachable',
+      statusUnreachable: 'Unreachable',
       statusResearch: 'Research / Repo',
+      tableProject: 'Project & Summary',
+      tableDomain: 'Domain',
+      tableStack: 'Tech Stack',
+      tableStatus: 'Status',
+      tableActions: 'Actions',
       emptyTitle: 'No matching projects found',
       emptyDesc: 'Try selecting a different category filter or clearing your search query.',
       resetBtn: 'Show all projects',
     },
     research: {
-      eyebrow: '02. RESEARCH & EXPERIENCE',
+      eyebrow: '02 · RESEARCH & EXPERIENCE',
       title: 'Scientific Research & Academic Background',
       items: [
         {
@@ -481,7 +532,7 @@ export const UI_DICT = {
             'Investigating Diachronic Lexical Semantic Change Detection across historical Swedish corpora.',
           bullets: [
             'Engineered contextual token representation extraction using multilingual BGE-M3 embeddings with multi-layer fusion.',
-            'Applied Graph Label Propagation over semantic similarity graphs with strict Leave-One-Lemma-Out cross-validation (reaching 0.87+ F1-score on Task 1a).',
+            'Applied Graph Label Propagation over semantic similarity graphs with strict Leave-One-Lemma-Out cross-validation (reaching 0.87+ F1 on Task 1a).',
             'Advised by Lecturer Ha My Linh and Mentor Cao Hai An.',
           ],
         },
@@ -509,7 +560,7 @@ export const UI_DICT = {
       ],
     },
     skills: {
-      eyebrow: '03. TECH ARSENAL',
+      eyebrow: '03 · TECH ARSENAL',
       title: 'Engineering Stack & Tools',
       groups: [
         {
@@ -534,13 +585,14 @@ export const UI_DICT = {
           title: 'Full-Stack Web & Cloud Infrastructure',
           subtitle: 'RESTful APIs, interactive frontends, and cloud deployments',
           items: [
-            'Spring Boot 4',
+            'Next.js 14',
+            'Spring Boot',
             'FastAPI',
             'React 19 / Vite',
             'Tailwind CSS',
             'Three.js & HTML5 Canvas',
             'Streamlit',
-            'PostgreSQL (Neon)',
+            'PostgreSQL (Neon / Supabase)',
             'Firebase RTDB',
             'Docker',
             'Vercel & Render',
@@ -549,44 +601,55 @@ export const UI_DICT = {
       ],
     },
     contact: {
-      eyebrow: '04. CONTACT',
+      eyebrow: '04 · CONTACT',
       title: 'Open for Internship & Engineering Opportunities',
       desc: 'I am actively seeking AI/ML Engineer and Full-Stack Software Engineering internship opportunities in Hanoi. Reach out directly via email or GitHub.',
-      primaryEmailLabel: 'Personal Email',
+      primaryEmailLabel: 'Contact Email',
       academicEmailLabel: 'University Email (VNU-HUS)',
       copyBtn: 'Copy',
       sendMailBtn: 'Send Direct Email',
-      openResumeBtn: 'View & Download Resume (PDF)',
+      openResumeBtn: 'View Resume',
     },
     footer: {
       rights: 'Minimalist Engineering Portfolio.',
       manageTooltip: 'Manage Hub (Ctrl + Shift + E)',
+      keysHint: 'Keys 1–4',
     },
     drawer: {
       close: 'Close',
-      taglineLabel: '01 · EXECUTIVE SUMMARY',
-      overviewLabel: '02 · PROBLEM & REAL-WORLD SOLUTION',
-      archLabel: '03 · SYSTEM ARCHITECTURE & DATA PIPELINE',
-      highlightsLabel: '04 · TECHNICAL HIGHLIGHTS & ALGORITHMS',
-      techLabel: '05 · TECHNOLOGY STACK',
-      pingBtn: 'Ping Endpoint',
+      taglineLabel: '01 · Executive summary',
+      overviewLabel: '02 · Problem & real-world solution',
+      archLabel: '03 · System architecture & data pipeline',
+      highlightsLabel: '04 · Technical highlights & algorithms',
+      techLabel: '05 · Technology stack',
+      pingBtn: 'Check endpoint',
       editBtn: 'Edit Project',
-      githubBtn: 'GitHub Source',
-      liveBtn: 'Open Live Demo',
+      githubBtn: 'Source Code',
+      liveBtn: 'Live Demo',
     },
     launcher: {
       eyebrow: 'PERSONAL COMMAND CENTER',
       title: 'Dev Launcher & Operations Console',
-      desc: 'Private operational dashboard for real-time health checks (Vercel, Render, Neon DB), one-click app launching, and repository management.',
-      wakeAllBtn: 'Ping & Wake All Servers',
-      wakingAllBtn: 'Pinging all endpoints...',
-      syncGithubBtn: 'Sync GitHub API',
-      manageHubBtn: 'Open Project Manager (Manage Hub)',
-      healthSectionTitle: 'Real-Time Service Health & Endpoints',
-      openApp: 'Open App',
-      pingNow: 'Ping',
+      desc: 'Fast project search, frequently opened apps, honest browser endpoint checks (Vercel, Render, Neon DB), and repository management.',
+      quickSearchPlaceholder: 'Search apps, repositories, or stack...',
+      frequentTitle: 'Frequently Opened',
+      wakeAllBtn: 'Check All Services',
+      wakingAllBtn: 'Checking...',
+      syncGithubBtn: 'Sync GitHub',
+      manageHubBtn: 'Manage Hub',
+      healthSectionTitle: 'Service Endpoints & Status',
+      healthNote:
+        'Browser pings use no-cors mode and confirm request delivery to the host without reading HTTP status codes.',
+      colService: 'Service',
+      colPlatform: 'Platform',
+      colEndpoint: 'Endpoint URL',
+      colStatus: 'Status',
+      colActions: 'Actions',
+      openApp: 'Open Demo',
+      pingNow: 'Check',
       consolesTitle: 'Cloud & Admin Consoles',
       reposTitle: 'All Projects & GitHub Repositories',
+      detailsBtn: 'Details →',
     },
   },
 } as const;

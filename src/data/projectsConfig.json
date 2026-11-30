@@ -7,16 +7,16 @@
       "category": "ai-ds",
       "year": "2026",
       "order": 1,
-      "tagline": "Phát hiện sự biến đổi ngữ nghĩa từ vựng tiếng Thụy Điển đa thời kỳ bằng BGE-M3 Embeddings và Graph Label Propagation.",
-      "overview": "Giải quyết bài toán Diachronic Lexical Semantic Change Detection cho kho ngữ liệu lịch sử tiếng Thụy Điển. Hệ thống trích xuất vector ngữ cảnh đa tầng, xây dựng đồ thị tương đồng và kiểm định chéo Leave-One-Lemma-Out (đạt 0.87+ F1-score ở Task 1a).",
+      "tagline": "Phát hiện biến đổi ngữ nghĩa từ vựng tiếng Thụy Điển đa thời kỳ bằng BGE-M3 Embeddings và Graph Label Propagation.",
+      "overview": "Nghiên cứu bài toán Diachronic Lexical Semantic Change Detection trên kho ngữ liệu lịch sử tiếng Thụy Điển. Trực tiếp thiết kế pipeline trích xuất vector ngữ cảnh đa tầng BGE-M3, dựng đồ thị tương đồng ngữ nghĩa và kiểm định Leave-One-Lemma-Out (LOLO CV), đạt 0.87+ F1 ở Task 1a.",
       "technicalHighlights": [
         "Trích xuất biểu diễn ngữ cảnh mật độ cao bằng BGE-M3 kết hợp kỹ thuật Layer Fusion và mở rộng cửa sổ ngữ cảnh lân cận (±1 token).",
-        "Xây dựng đồ thị tương đồng ngữ nghĩa liên thời kỳ và áp dụng thuật toán Graph Label Propagation để phân cụm, đo lường dịch chuyển phân bố nghĩa (đạt 0.87+ tại Task 1a).",
+        "Xây dựng đồ thị tương đồng ngữ nghĩa liên thời kỳ và áp dụng thuật toán Graph Label Propagation để phân cụm, đo lường dịch chuyển phân bố nghĩa (đạt 0.87+ F1 tại Task 1a trên kiểm định LOLO CV).",
         "Thiết kế quy trình kiểm định chéo Leave-One-Lemma-Out (LOLO) nghiêm ngặt, chống rò rỉ từ vựng mục tiêu và tối ưu hóa siêu tham số tự động."
       ],
       "architectureSummary": "Diachronic Swedish Corpora → BGE-M3 Layer Fusion Embeddings → Similarity Graph → Graph Label Propagation → Leave-One-Lemma-Out CV",
       "metrics": [
-        { "label": "Task 1a Score", "value": "0.87+" },
+        { "label": "Task 1a (LOLO CV)", "value": "0.87+ F1" },
         { "label": "Embeddings", "value": "BGE-M3" },
         { "label": "Algorithm", "value": "Label Propagation" },
         { "label": "Validation", "value": "LOLO Cross-Val" }
@@ -42,8 +42,8 @@
       "category": "study-life",
       "year": "2026",
       "order": 2,
-      "tagline": "Hệ thống trực quan hóa cây môn học tiên quyết và cố vấn lộ trình học tập RAG AI dành cho sinh viên K69 VNU-HUS.",
-      "overview": "Số hóa toàn bộ 61 học phần (129 tín chỉ QĐ 3568) ngành Khoa học Máy tính & Thông tin ĐH KHTN. Hỗ trợ theo dõi tiến độ tích lũy, mô phỏng mục tiêu CPA Hệ 4/10, quy chế học cải thiện D/D+ và hỏi đáp học vụ cùng AI Advisor.",
+      "tagline": "Cây môn học tiên quyết trực quan và cố vấn học vụ Hybrid RAG AI dành cho sinh viên K69 VNU-HUS.",
+      "overview": "Số hóa toàn bộ 61 học phần (129 tín chỉ theo QĐ 3568) ngành Khoa học Máy tính & Thông tin ĐH KHTN. Tự phát triển trọn gói đồ thị tiên quyết @xyflow/react, bộ mô phỏng CPA Hệ 4/10 và backend FastAPI Hybrid RAG trên 67 đoạn đề cương môn học.",
       "technicalHighlights": [
         "Trực quan hóa đồ thị 61 học phần bằng @xyflow/react với 2 chế độ: Cây tiên quyết bắt buộc (QĐ 3568) và Knowledge Graph liên kết tri thức.",
         "Thuật toán mô phỏng CPA Hệ 4 & Hệ 10 chuẩn quy chế ĐHQGHN, tự động đánh giá độ tương thích với 6 lộ trình nghề nghiệp công nghệ.",
@@ -71,131 +71,25 @@
       "pinned": true
     },
     {
-      "id": "finance-tracker-backend_new",
-      "repoName": "finance-tracker-backend_new",
-      "title": "Personal Finance Tracker",
-      "category": "study-life",
-      "year": "2026",
-      "order": 4,
-      "tagline": "Ứng dụng Full-Stack quản lý tài chính và phân tích dòng tiền cá nhân với Java Spring Boot, Neon PostgreSQL và Render.",
-      "overview": "Giải quyết bài toán theo dõi thu chi, phân loại ngân sách và thống kê dòng tiền 12 tháng theo thời gian thực. Triển khai bằng Docker trên Render kết hợp Neon PostgreSQL và Uptime Monitor giúp truy cập tức thì 24/7.",
-      "technicalHighlights": [
-        "Kiến trúc Backend MVC & RESTful phân tầng chuẩn mực (Controller – Service – Repository – JPA Criteria Specifications) trên Java 21 và Spring Boot.",
-        "Lưu trữ đám mây với Spring Data JPA + Neon Serverless PostgreSQL, kiểm tra ràng buộc dữ liệu nghiêm ngặt qua Jakarta Bean Validation.",
-        "Giao diện SSR Thymeleaf + Chart.js 4, đóng gói Dockerfile đa tầng, duy trì kết nối nóng bằng Uptime Monitor và kiểm thử tự động JUnit 5 + MockMvc."
-      ],
-      "architectureSummary": "Thymeleaf + Chart.js UI ↔ Java 21 Spring Boot (JPA Criteria) ↔ Neon Cloud PostgreSQL · Docker on Render + Uptime Monitor",
-      "metrics": [
-        { "label": "Backend", "value": "Java 21 / Spring" },
-        { "label": "Database", "value": "Neon PostgreSQL" },
-        { "label": "Availability", "value": "24/7 Monitored" },
-        { "label": "Testing", "value": "JUnit 5 + MockMvc" }
-      ],
-      "techStack": [
-        "Java 21",
-        "Spring Boot",
-        "Thymeleaf",
-        "Neon PostgreSQL",
-        "Docker & Render"
-      ],
-      "liveUrl": "https://finance-tracker-huanpham.onrender.com/transactions",
-      "githubUrl": "https://github.com/Winter101006/finance-tracker-backend_new",
-      "serverType": "render",
-      "keepAlive": true,
-      "icon": "wallet",
-      "accentColor": "emerald",
-      "pinned": true
-    },
-    {
-      "id": "Game_Micute",
-      "repoName": "Game_Micute",
-      "title": "KawaiiCraft V2.0 — 3D Co-op World",
-      "category": "game-creative",
-      "year": "2026",
-      "order": 6,
-      "tagline": "Thế giới Voxel 3D đa địa hình 4 mùa hỗ trợ Co-op 2 người chơi thời gian thực, tối ưu mượt 60 FPS trên trình duyệt.",
-      "overview": "Xây dựng thế giới 3D trực tuyến lấy cảm hứng từ bản đồ 4 mùa và khu vui chơi tương tác. Hỗ trợ ghép phòng Co-op 2 người thời gian thực qua Firebase, tích hợp 11 mini-games và tối ưu hóa đồ họa Canvas/WebGL cho cả máy cấu hình yếu.",
-      "technicalHighlights": [
-        "Tối ưu hiệu năng WebGL/Three.js bằng HTML5 Canvas procedural textures (sinh 36 chất liệu khối trong RAM), InstancedMesh và thuật toán ẩn mặt khuất giữ vững 60 FPS.",
-        "Đồng bộ trạng thái Co-op 2 người chơi thời gian thực qua Firebase Realtime Database (tần số 15Hz kết hợp nội suy chuyển động Lerp 60 FPS).",
-        "Tích hợp 11 mini-games tương tác (Trốn tìm, Mê cung, Xích đu, Vòng quay mặt trời, Đấu trường 100 HP), lưu trữ vi sai Delta Compression và âm thanh Web Audio API."
-      ],
-      "architectureSummary": "Three.js + HTML5 Canvas Procedural Engine ↔ Firebase Realtime Database (15Hz Sync + 60FPS Lerp) ↔ Vercel Edge",
-      "metrics": [
-        { "label": "Performance", "value": "60 FPS" },
-        { "label": "World Scale", "value": "3 × 320×320" },
-        { "label": "Minigames", "value": "11 chế độ" },
-        { "label": "Netcode", "value": "Firebase RTDB" }
-      ],
-      "techStack": [
-        "Three.js",
-        "HTML5 Canvas",
-        "Firebase RTDB",
-        "Web Audio API",
-        "Vercel"
-      ],
-      "liveUrl": "https://game-micute.vercel.app",
-      "githubUrl": "https://github.com/Winter101006/Game_Micute",
-      "serverType": "vercel",
-      "icon": "gamepad",
-      "accentColor": "pink",
-      "pinned": true
-    },
-    {
-      "id": "student-productivity-ml",
-      "repoName": "student-productivity-ml",
-      "title": "Student Productivity & Spending ML Pipelines",
-      "category": "ai-ds",
-      "year": "2026",
-      "order": 7,
-      "tagline": "Pipeline Học máy End-to-End phân tích hành vi tiêu dùng và mức độ xao nhãng kỹ thuật số của sinh viên kèm Streamlit Dashboard.",
-      "overview": "Thực hiện tiền xử lý chống rò rỉ dữ liệu, giảm chiều (PCA/SVD), phân cụm (K-Means, GMM, DBSCAN) và huấn luyện ma trận 7 mô hình phân loại/hồi quy trên tập dữ liệu hành vi sinh viên, trực quan hóa dự đoán qua Streamlit.",
-      "technicalHighlights": [
-        "Thiết kế pipeline tiền xử lý chuẩn công nghiệp (Median/Mode Imputation, IQR Outlier Capping, One-Hot/Ordinal Encoding 35 chiều, Z-Score Scaling).",
-        "Đối chiếu giảm chiều PCA (giữ 90% phương sai tại 23 chiều) vs TruncatedSVD và phân cụm không giám sát K-Means, GMM (BIC/AIC), DBSCAN.",
-        "Đánh giá 7 bộ phân loại (SVM, MLP, LogReg, Decision Tree...) kèm Regularization khử Overfitting (ROC-AUC > 0.93) và biến đổi hồi quy Ridge (R² = 1.0000 trên 35D)."
-      ],
-      "architectureSummary": "Raw Behavioral Datasets → Zero-Leakage Preprocessing → PCA/SVD + K-Means/GMM → 7-Classifier Benchmark & Ridge Regression → Streamlit App",
-      "metrics": [
-        { "label": "Dataset", "value": "3.5K – 20K mẫu" },
-        { "label": "Benchmark", "value": "7 Classifiers" },
-        { "label": "ROC-AUC", "value": "> 0.93" },
-        { "label": "Dashboard", "value": "Streamlit" }
-      ],
-      "techStack": [
-        "Python",
-        "scikit-learn",
-        "PCA & K-Means",
-        "SVM / MLP",
-        "Streamlit"
-      ],
-      "liveUrl": "",
-      "githubUrl": "https://github.com/Winter101006/student-productivity-ml",
-      "serverType": "streamlit",
-      "icon": "brain",
-      "accentColor": "violet",
-      "pinned": true
-    },
-    {
       "id": "finance-pro",
       "repoName": "finance-pro",
       "title": "Finance Pro — AI Voice Personal Finance",
       "category": "study-life",
       "year": "2026",
-      "order": 8,
+      "order": 3,
       "tagline": "Ứng dụng quản lý thu chi cá nhân Mobile-First với giọng nói tiếng Việt có sóng âm thời gian thực, AI Gemini và biểu đồ dòng tiền.",
-      "overview": "Web app tài chính cá nhân đa tài khoản (Next.js + Supabase) cho phép ghi thu/chi bằng giọng nói hoặc nhắn tin tự nhiên (\"mẹ cho 75k\", \"ăn phở 45k\"), tự phân biệt tiền cộng/trừ, nhiều ví, biểu đồ Donut + dòng tiền 12 tháng và hai giao diện Chi tiết / Đơn giản tối ưu cho điện thoại.",
+      "overview": "Web app tài chính cá nhân đa tài khoản (Next.js + Supabase) hỗ trợ ghi thu/chi bằng giọng nói hoặc nhắn tin tự nhiên (\"mẹ cho 75k\", \"ăn phở 45k\"). Trực tiếp thiết kế bộ tách câu tiếng Việt <1ms, sóng âm RMS 60fps, bảo mật PBKDF2-SHA256 và bộ 115 test tự động.",
       "technicalHighlights": [
         "Bộ phân tích tiếng Việt chạy cục bộ dưới 1ms (k/nghìn/lít/củ/trăm rưỡi, 'mẹ cho 75k' = tiền cộng) kết hợp Gemini có timeout 2,5s, LRU cache và circuit breaker; Optimistic UI cập nhật tức thì.",
         "Sóng âm Web Audio API 60fps trên Canvas: đứng yên khi im lặng, biên độ tỷ lệ với âm lượng giọng nói nhờ RMS và noise gate thích ứng.",
         "Bảo mật PBKDF2-HMAC-SHA256 (100.000 vòng + salt), Session Token có chữ ký chống giả mạo, lọc XSS, cô lập dữ liệu từng tài khoản (Supabase RLS); 115 kịch bản kiểm thử tự động."
       ],
-      "architectureSummary": "Next.js 14 (Mobile-First UI) ↔ Gemini AI + Vietnamese NLP Parser ↔ Supabase Auth/PostgreSQL (RLS) với local fallback",
+      "architectureSummary": "Next.js 14 (Mobile-First UI) ↔ Gemini AI + Vietnamese NLP Parser ↔ Supabase Auth/PostgreSQL (RLS) với đồng bộ đa thiết bị",
       "metrics": [
-        { "label": "Voice", "value": "Waveform 60fps" },
+        { "label": "Test Suite", "value": "115/115 PASS" },
+        { "label": "Voice UI", "value": "RMS 60fps" },
         { "label": "Security", "value": "PBKDF2-SHA256" },
-        { "label": "AI Engine", "value": "Gemini + NLP" },
-        { "label": "Test Cases", "value": "115 PASS" }
+        { "label": "AI Engine", "value": "Gemini + NLP" }
       ],
       "techStack": [
         "Next.js 14",
@@ -210,6 +104,112 @@
       "icon": "wallet",
       "accentColor": "sky",
       "pinned": true
+    },
+    {
+      "id": "finance-tracker-backend_new",
+      "repoName": "finance-tracker-backend_new",
+      "title": "Personal Finance Tracker",
+      "category": "study-life",
+      "year": "2026",
+      "order": 4,
+      "tagline": "Ứng dụng Full-Stack quản lý tài chính và phân tích dòng tiền 12 tháng bằng Java 21 Spring Boot, Neon PostgreSQL và Docker.",
+      "overview": "Giải quyết bài toán theo dõi thu chi, phân loại ngân sách và thống kê dòng tiền 12 tháng. Phụ trách kiến trúc MVC/JPA Criteria trên Java 21 Spring Boot, kết nối Neon PostgreSQL, viết JUnit 5 + MockMvc tests và đóng gói Docker triển khai trên Render.",
+      "technicalHighlights": [
+        "Kiến trúc Backend MVC & RESTful phân tầng chuẩn mực (Controller – Service – Repository – JPA Criteria Specifications) trên Java 21 và Spring Boot.",
+        "Lưu trữ đám mây với Spring Data JPA + Neon Serverless PostgreSQL, kiểm tra ràng buộc dữ liệu nghiêm ngặt qua Jakarta Bean Validation.",
+        "Giao diện SSR Thymeleaf + Chart.js 4, đóng gói Dockerfile đa tầng, duy trì kết nối nóng bằng Uptime Monitor và kiểm thử tự động JUnit 5 + MockMvc."
+      ],
+      "architectureSummary": "Thymeleaf + Chart.js UI ↔ Java 21 Spring Boot (JPA Criteria) ↔ Neon Cloud PostgreSQL · Docker on Render + Uptime Monitor",
+      "metrics": [
+        { "label": "Backend", "value": "Java 21 / Spring" },
+        { "label": "Database", "value": "Neon PostgreSQL" },
+        { "label": "Testing", "value": "JUnit 5 + MockMvc" },
+        { "label": "Deploy", "value": "Docker / Render" }
+      ],
+      "techStack": [
+        "Java 21",
+        "Spring Boot",
+        "Thymeleaf",
+        "Neon PostgreSQL",
+        "Docker & Render"
+      ],
+      "liveUrl": "https://finance-tracker-huanpham.onrender.com/transactions",
+      "githubUrl": "https://github.com/Winter101006/finance-tracker-backend_new",
+      "serverType": "render",
+      "keepAlive": true,
+      "icon": "wallet",
+      "accentColor": "emerald",
+      "pinned": false
+    },
+    {
+      "id": "Game_Micute",
+      "repoName": "Game_Micute",
+      "title": "KawaiiCraft V2.0 — 3D Co-op World",
+      "category": "game-creative",
+      "year": "2026",
+      "order": 5,
+      "tagline": "Thế giới Voxel 3D 4 mùa hỗ trợ Co-op 2 người chơi thời gian thực, tối ưu WebGL đạt 60 FPS trên laptop card onboard.",
+      "overview": "Trò chơi sandbox 3D chạy trực tiếp trên trình duyệt với 3 bản đồ 320×320 và 11 mini-games tương tác. Tự xây dựng procedural texture Canvas, gom draw-call bằng InstancedMesh và đồng bộ Co-op 15Hz trên Firebase RTDB, giữ 60 FPS ổn định (đo trên desktop Chrome 1080p với iGPU laptop).",
+      "technicalHighlights": [
+        "Tối ưu WebGL/Three.js bằng HTML5 Canvas procedural textures (36 chất liệu khối sinh trong RAM), InstancedMesh và ẩn mặt khuất — đạt 60 FPS ổn định khi đo trên Chrome desktop (laptop Intel UHD iGPU, viewport 1080p, bản đồ 320×320).",
+        "Đồng bộ trạng thái Co-op 2 người chơi thời gian thực qua Firebase Realtime Database (tần số 15Hz kết hợp nội suy chuyển động Lerp 60 FPS phía client).",
+        "Tích hợp 11 mini-games tương tác (Trốn tìm, Mê cung, Xích đu, Vòng quay mặt trời, Đấu trường 100 HP), lưu trữ vi sai Delta Compression và âm thanh Web Audio API."
+      ],
+      "architectureSummary": "Three.js + HTML5 Canvas Procedural Engine ↔ Firebase Realtime Database (15Hz Sync + 60FPS Lerp) ↔ Vercel Edge",
+      "metrics": [
+        { "label": "Chrome · iGPU", "value": "60 FPS (1080p)" },
+        { "label": "World Scale", "value": "3 × 320×320" },
+        { "label": "Minigames", "value": "11 chế độ" },
+        { "label": "Netcode", "value": "Firebase 15Hz" }
+      ],
+      "techStack": [
+        "Three.js",
+        "HTML5 Canvas",
+        "Firebase RTDB",
+        "Web Audio API",
+        "Vercel"
+      ],
+      "liveUrl": "https://game-micute.vercel.app",
+      "githubUrl": "https://github.com/Winter101006/Game_Micute",
+      "serverType": "vercel",
+      "icon": "gamepad",
+      "accentColor": "pink",
+      "pinned": false
+    },
+    {
+      "id": "student-productivity-ml",
+      "repoName": "student-productivity-ml",
+      "title": "Student Productivity & Spending ML Pipelines",
+      "category": "ai-ds",
+      "year": "2026",
+      "order": 6,
+      "tagline": "Pipeline Học máy End-to-End phân tích hành vi tiêu dùng và mức độ xao nhãng kỹ thuật số của sinh viên kèm Streamlit Dashboard.",
+      "overview": "Thực hiện tiền xử lý chống rò rỉ dữ liệu, giảm chiều (PCA/SVD), phân cụm (K-Means, GMM, DBSCAN) và đối chiếu 7 bộ phân loại trên tập dữ liệu 3.5K–20K mẫu, đạt ROC-AUC > 0.93 và triển khai giao diện phân tích qua Streamlit.",
+      "technicalHighlights": [
+        "Thiết kế pipeline tiền xử lý chuẩn công nghiệp (Median/Mode Imputation, IQR Outlier Capping, One-Hot/Ordinal Encoding 35 chiều, Z-Score Scaling).",
+        "Đối chiếu giảm chiều PCA (giữ 90% phương sai tại 23 chiều) vs TruncatedSVD và phân cụm không giám sát K-Means, GMM (BIC/AIC), DBSCAN.",
+        "Đánh giá 7 bộ phân loại (SVM, MLP, LogReg, Decision Tree...) kèm Regularization khử Overfitting (ROC-AUC > 0.93) và biến đổi hồi quy Ridge."
+      ],
+      "architectureSummary": "Raw Behavioral Datasets → Zero-Leakage Preprocessing → PCA/SVD + K-Means/GMM → 7-Classifier Benchmark & Ridge Regression → Streamlit App",
+      "metrics": [
+        { "label": "ROC-AUC", "value": "> 0.93" },
+        { "label": "Dataset", "value": "3.5K – 20K mẫu" },
+        { "label": "Benchmark", "value": "7 Classifiers" },
+        { "label": "Dashboard", "value": "Streamlit" }
+      ],
+      "techStack": [
+        "Python",
+        "scikit-learn",
+        "PCA & K-Means",
+        "SVM / MLP",
+        "Streamlit"
+      ],
+      "liveUrl": "",
+      "githubUrl": "https://github.com/Winter101006/student-productivity-ml",
+      "serverType": "streamlit",
+      "icon": "brain",
+      "accentColor": "violet",
+      "pinned": false
     }
   ],
   "hiddenRepoNames": [
@@ -224,18 +224,18 @@
       "title": "Hanoi Explorer AI Chatbot",
       "category": "ai-ds",
       "year": "2026",
-      "order": 3,
+      "order": 7,
       "tagline": "Trợ lý ảo RAG AI gợi ý hơn 1.360 địa điểm vui chơi, ẩm thực và danh lam thắng cảnh tại Hà Nội theo ngữ cảnh tự nhiên.",
-      "overview": "Ứng dụng kiến trúc Retrieval-Augmented Generation (RAG) kết hợp cơ sở dữ liệu vector ChromaDB và mô hình ngôn ngữ đa ngữ giúp người dùng tìm kiếm địa điểm và lập lịch trình khám phá Hà Nội tức thì.",
+      "overview": "Ứng dụng Retrieval-Augmented Generation (RAG) kết hợp ChromaDB và mô hình nhúng đa ngữ MiniLM-L12-v2 giúp gợi ý địa điểm và lập lịch trình khám phá Hà Nội theo quận, ngân sách và khung giờ mở cửa.",
       "technicalHighlights": [
         "Xây dựng Vector Store bằng ChromaDB lưu trữ biểu diễn ngữ nghĩa của hơn 1.360 địa điểm văn hóa, ẩm thực và giải trí tại Hà Nội.",
-        "Mã hóa truy vấn bằng mô hình đa ngữ paraphrase-multilingual-MiniLM-L12-v2, tối ưu hóa tìm kiếm ngữ nghĩa cho cả tiếng Việt có dấu, không dấu và tiếng Anh.",
-        "Kết hợp bộ lọc Metadata (quận, ngân sách, khung giờ) với bước tổng hợp phản hồi qua LLM để loại bỏ hiện tượng ảo giác (hallucination)."
+        "Mã hóa truy vấn bằng mô hình đa ngữ paraphrase-multilingual-MiniLM-L12-v2, hỗ trợ truy vấn tiếng Việt có dấu, không dấu và tiếng Anh.",
+        "Kết hợp bộ lọc Metadata (quận, ngân sách, khung giờ) trước bước tổng hợp phản hồi qua LLM để hạn chế địa điểm ảo (hallucination)."
       ],
       "architectureSummary": "User Query → MiniLM-L12-v2 Multilingual Encoder → ChromaDB Vector Search (1,360+ Places) + Metadata Filter → LLM Synthesis → Web UI",
       "metrics": [
-        { "label": "Vector DB", "value": "ChromaDB" },
         { "label": "Knowledge Base", "value": "1,360+ địa điểm" },
+        { "label": "Vector DB", "value": "ChromaDB" },
         { "label": "Embedding", "value": "MiniLM-L12-v2" },
         { "label": "Architecture", "value": "Hybrid RAG" }
       ],
@@ -247,20 +247,20 @@
         "Web UI"
       ],
       "liveUrl": "",
-      "githubUrl": "https://github.com/Winter101006",
+      "githubUrl": "",
       "serverType": "none",
       "icon": "map",
       "accentColor": "cyan",
-      "pinned": true
+      "pinned": false
     },
     {
       "id": "custom-nutrition-ai",
       "title": "Student Nutrition & Calorie AI Tracker",
       "category": "study-life",
       "year": "2026",
-      "order": 5,
-      "tagline": "Nền tảng theo dõi dinh dưỡng tự động tính chỉ số cơ thể (BMI, BMR, TDEE, Macro) và phân tích calo bữa ăn Việt Nam bằng LLM.",
-      "overview": "Giải quyết bài toán kiểm soát năng lượng hàng ngày cho sinh viên với cơ sở dữ liệu món ăn Việt Nam chuẩn hóa, cho phép nhập nhật ký ăn uống bằng ngôn ngữ tự nhiên để LLM tự động bóc tách calo và tỷ lệ Đạm – Đường – Béo.",
+      "order": 8,
+      "tagline": "Nền tảng theo dõi dinh dưỡng tự động tính BMI/BMR/TDEE và phân tích calo bữa ăn Việt Nam bằng LLM.",
+      "overview": "Hỗ trợ sinh viên kiểm soát năng lượng hàng ngày với cơ sở dữ liệu món ăn Việt Nam chuẩn hóa, cho phép nhập mô tả bữa ăn tự nhiên để LLM bóc tách calo và tỷ lệ Đạm – Đường – Béo theo mục tiêu cơ thể.",
       "technicalHighlights": [
         "Tích hợp công thức sinh trắc học chuẩn y khoa (BMI, Mifflin-St Jeor BMR, TDEE theo hệ số vận động) và tự động phân bổ Macro ratios theo mục tiêu thể hình.",
         "Thiết kế cơ sở dữ liệu dinh dưỡng chuẩn hóa cho các món ăn đặc trưng Việt Nam (phở, bún chả, cơm tấm...) theo đơn vị khẩu phần thực tế.",
@@ -281,11 +281,11 @@
         "Macro Analytics"
       ],
       "liveUrl": "",
-      "githubUrl": "https://github.com/Winter101006",
+      "githubUrl": "",
       "serverType": "none",
       "icon": "heart",
       "accentColor": "rose",
-      "pinned": true
+      "pinned": false
     }
   ]
 }

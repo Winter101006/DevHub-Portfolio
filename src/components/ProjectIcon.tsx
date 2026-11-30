@@ -10,6 +10,7 @@ import {
   HeartPulse,
   Loader2,
   MapPin,
+  Radio,
   Server,
   Sparkles,
   Timer,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 import { UI_DICT } from '../data/i18n';
 import type { DevHubProject, Language, ServerHealthRecord } from '../types/project';
+import { formatCheckedTime, hasValidLiveUrl } from '../utils/text';
 
 const ACCENT_MAP: Record<string, string> = {
   pink: 'bg-pink-500/10 text-pink-600 border-pink-500/20 dark:bg-pink-500/10 dark:text-pink-300 dark:border-pink-400/20',
@@ -106,41 +108,24 @@ export function ServerStatusPill({
 }) {
   const t = UI_DICT[lang].projects;
 
-  if (!project.liveUrl) {
+  if (!hasValidLiveUrl(project.liveUrl)) {
     return (
-      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-        <span className="h-1.5 w-1.5 rounded-full bg-zinc-400 dark:bg-zinc-600" />
+      <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+        <span className="h-1.5 w-1.5 rounded-full bg-slate-400 dark:bg-slate-600" />
         {compact ? 'Repo' : t.statusResearch}
       </span>
     );
   }
 
-  const state =
-    health?.state ??
-    (project.serverType === 'render' && !project.keepAlive ? 'cold-start' : 'online');
+  const state = health?.state ?? 'unchecked';
+  const checkedAtLabel = formatCheckedTime(health?.lastCheckedAt);
 
   if (state === 'checking' || state === 'waking') {
     return (
-      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-sky-600 dark:text-sky-400">
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-600 dark:text-sky-400">
         <Loader2 className="h-3 w-3 animate-spin" />
-        {t.statusWaking}
+        {state === 'waking' ? t.statusWaking : t.statusChecking}
       </span>
-    );
-  }
-
-  if (state === 'cold-start') {
-    return (
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onPing?.(project);
-        }}
-        className="inline-flex items-center gap-1.5 font-mono text-[11px] text-amber-600 transition hover:text-amber-500 dark:text-amber-400"
-      >
-        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-        {compact ? 'Cold Start' : t.statusCold}
-      </button>
     );
   }
 
@@ -152,10 +137,58 @@ export function ServerStatusPill({
           e.stopPropagation();
           onPing?.(project);
         }}
-        className="inline-flex items-center gap-1.5 font-mono text-[11px] text-rose-600 dark:text-rose-400"
+        title={health?.message}
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600 transition hover:opacity-80 dark:text-rose-400"
       >
         <Activity className="h-3 w-3" />
-        Retry
+        <span>
+          {t.statusUnreachable}
+          {!compact && checkedAtLabel ? ` · ${checkedAtLabel}` : ''}
+        </span>
+      </button>
+    );
+  }
+
+  if (state === 'request-sent') {
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onPing?.(project);
+        }}
+        title={
+          lang === 'vi'
+            ? `Đã gửi yêu cầu qua trình duyệt (no-cors, không đọc được mã HTTP)${checkedAtLabel ? ` lúc ${checkedAtLabel}` : ''}${health?.latencyMs ? ` · ${health.latencyMs}ms` : ''}`
+            : `Browser request reached host (no-cors, HTTP status not readable)${checkedAtLabel ? ` at ${checkedAtLabel}` : ''}${health?.latencyMs ? ` · ${health.latencyMs}ms` : ''}`
+        }
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-600 transition hover:opacity-80 dark:text-sky-400"
+      >
+        <Radio className="h-3 w-3" />
+        <span>
+          {t.statusRequestSent}
+          {checkedAtLabel ? ` · ${checkedAtLabel}` : ''}
+        </span>
+      </button>
+    );
+  }
+
+  if (state === 'online') {
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onPing?.(project);
+        }}
+        title={health?.message}
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 transition hover:opacity-80 dark:text-emerald-400"
+      >
+        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+        <span>
+          {t.statusOnline}
+          {checkedAtLabel ? ` · ${checkedAtLabel}` : ''}
+        </span>
       </button>
     );
   }
@@ -167,10 +200,15 @@ export function ServerStatusPill({
         e.stopPropagation();
         onPing?.(project);
       }}
-      className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-emerald-600 transition hover:opacity-80 dark:text-emerald-400"
+      title={
+        lang === 'vi'
+          ? 'Chưa kiểm tra — Bấm để gửi yêu cầu kiểm tra kết nối'
+          : 'Not checked yet — Click to send a connection check'
+      }
+      className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 transition hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-300"
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-      {health?.latencyMs ? `${t.statusLive} · ${health.latencyMs}ms` : t.statusLive}
+      <span className="h-1.5 w-1.5 rounded-full bg-slate-400 dark:bg-slate-500" />
+      <span>{t.statusUnchecked}</span>
     </button>
   );
 }

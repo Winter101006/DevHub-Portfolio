@@ -9,10 +9,10 @@ export type ViewMode = 'portfolio' | 'launcher';
 export type ServerPlatform = 'vercel' | 'render' | 'streamlit' | 'static' | 'none';
 
 export type HealthState =
-  | 'idle'
+  | 'unchecked'
   | 'checking'
+  | 'request-sent'
   | 'online'
-  | 'cold-start'
   | 'waking'
   | 'unreachable'
   | 'local';
@@ -21,6 +21,7 @@ export interface ServerHealthRecord {
   state: HealthState;
   latencyMs?: number;
   lastCheckedAt?: number;
+  verifiedHttp?: boolean;
   message: string;
 }
 

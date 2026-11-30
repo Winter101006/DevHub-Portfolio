@@ -35,6 +35,7 @@ import type {
   ViewMode,
 } from './types/project';
 import { mergeProjectsData } from './utils/projectMerge';
+import { hasValidLiveUrl, normalizeEndpointUrl } from './utils/text';
 
 const THEME_KEY = 'devhub_theme';
 const MODE_KEY = 'devhub_view_mode';
@@ -238,21 +239,31 @@ export function App() {
       const result = await pingProjectServer(project);
       if (result.ok) {
         notify(
+          result.state === 'online'
+            ? lang === 'vi'
+              ? `${project.title} đang hoạt động`
+              : `${project.title} is reachable`
+            : lang === 'vi'
+              ? `Đã gửi yêu cầu tới ${project.title}`
+              : `Request sent to ${project.title}`,
           lang === 'vi'
-            ? `${project.title} đang hoạt động`
-            : `${project.title} is online`,
-          `${result.latencyMs}ms`,
+            ? `${result.latencyMs}ms · Kiểm tra trình duyệt (no-cors)`
+            : `${result.latencyMs}ms · Browser check (no-cors)`,
           'success'
         );
-      } else if (project.serverType === 'render') {
+      } else {
         notify(
           lang === 'vi'
-            ? `Đã gửi tín hiệu đánh thức ${project.title}`
-            : `Sent wake-up signal to ${project.title}`,
-          lang === 'vi'
-            ? 'Container Render đang khởi động (~20–40 giây)'
-            : 'Render container is spinning up (~20–40s)',
-          'info'
+            ? `${project.title} chưa phản hồi`
+            : `${project.title} unreachable`,
+          project.serverType === 'render'
+            ? lang === 'vi'
+              ? 'Container Render có thể đang khởi động (~20–40 giây)'
+              : 'Render container may still be spinning up (~20–40s)'
+            : lang === 'vi'
+              ? 'Kết nối bị hết thời gian hoặc bị chặn mạng'
+              : 'Request timed out or blocked by network',
+          'warning'
         );
       }
     },
@@ -262,17 +273,17 @@ export function App() {
   const handleWakeAll = useCallback(async () => {
     notify(
       lang === 'vi'
-        ? 'Đang kiểm tra toàn bộ Servers'
-        : 'Pinging all live endpoints',
+        ? 'Đang gửi yêu cầu kiểm tra các dịch vụ'
+        : 'Checking all unique service endpoints',
       undefined,
       'info'
     );
     const res = await wakeUpAllServers();
     notify(
-      lang === 'vi' ? 'Hoàn tất kiểm tra Server' : 'Health check complete',
+      lang === 'vi' ? 'Hoàn tất kiểm tra dịch vụ' : 'Service checks complete',
       lang === 'vi'
-        ? `${res.online}/${res.total} endpoints phản hồi sẵn sàng`
-        : `${res.online}/${res.total} endpoints responded online`
+        ? `${res.responded}/${res.total} dịch vụ đã nhận phản hồi kết nối (no-cors)`
+        : `${res.responded}/${res.total} endpoints responded to browser check (no-cors)`
     );
   }, [wakeUpAllServers, notify, lang]);
 
@@ -287,6 +298,16 @@ export function App() {
     () => projects.filter((p) => !p.hidden),
     [projects]
   );
+
+  const uniqueLiveEndpointsCount = useMemo(() => {
+    const urls = new Set<string>();
+    for (const p of visibleProjects) {
+      if (hasValidLiveUrl(p.liveUrl)) {
+        urls.add(normalizeEndpointUrl(p.liveUrl));
+      }
+    }
+    return urls.size;
+  }, [visibleProjects]);
 
   const tResearch = UI_DICT[lang].research;
   const tSkills = UI_DICT[lang].skills;
@@ -343,12 +364,14 @@ export function App() {
       />
 
       {/* Main Content Container (max-w-7xl mx-auto) */}
-      <main className="relative mx-auto max-w-7xl px-4 pb-20 sm:px-6">
+      <main className="no-print relative mx-auto max-w-7xl px-4 pb-20 sm:px-6">
         {viewMode === 'portfolio' ? (
           <>
             {/* BENTO HERO SECTION */}
             <BentoHero
               lang={lang}
+              totalProjectsCount={visibleProjects.length}
+              liveEndpointsCount={uniqueLiveEndpointsCount}
               onCopyEmail={handleCopyText}
               onOpenResume={() => setResumeOpen(true)}
             />
@@ -617,7 +640,7 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-3 font-mono text-[11px]">
-            <span>Phím 1–4</span>
+            <span>{tFooter.keysHint}</span>
             <span>·</span>
             <span>Ctrl+K</span>
             <button
@@ -671,6 +694,7 @@ export function App() {
 
       <AdminManagerModal
         open={adminOpen}
+        lang={lang}
         onClose={() => {
           setAdminOpen(false);
           setEditTarget(null);
@@ -694,7 +718,9 @@ export function App() {
         featuredProjects={visibleProjects}
       />
 
-      <ToastStack toasts={toasts} onDismiss={dismissToast} />
+      <div className="no-print">
+        <ToastStack toasts={toasts} onDismiss={dismissToast} />
+      </div>
     </div>
   );
 }

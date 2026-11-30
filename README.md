@@ -1,43 +1,79 @@
 # Huân's DevHub & Portfolio
 
-**Personal Project Launcher & Engineering Portfolio** của **Phạm Ngọc Huân** (`@Winter101006`) — Sinh viên năm 3 ngành Khoa học Máy tính & Thông tin (K69), Trường ĐH Khoa học Tự nhiên - ĐHQGHN (VNU-HUS).
+**Personal Engineering Portfolio & Project Launcher** của **Phạm Ngọc Huân** (`@Winter101006`) — Sinh viên Khoa học Máy tính & Thông tin (K69), Trường ĐH Khoa học Tự nhiên – ĐHQGHN (VNU-HUS).
 
-## Tính năng nổi bật
+- **Live Site:** [https://profile-github-silk.vercel.app](https://profile-github-silk.vercel.app)
+- **GitHub:** [https://github.com/Winter101006](https://github.com/Winter101006)
+- **Môi trường yêu cầu:** Node.js `>= 18` (đã kiểm thử với Node `v20.18.0`)
 
-- **Bento Grid Tiểu sử & Tech Arsenal:** Phong cách Linear / Vercel hỗ trợ mượt mà Dark Mode & Light Mode.
-- **Tự động quét & phân loại GitHub Repositories:** Đồng bộ trực tiếp từ `https://api.github.com/users/Winter101006/repos` kèm cơ chế cache & fallback snapshot local khi rate-limit.
-- **Hồ sơ Case Study 3 tầng:** Mỗi dự án có sẵn *Tagline*, *Overview* cho người ngoài ngành, và *Technical Highlights* chuyên sâu cho dân IT.
-- **Hybrid Project Management (`Ctrl + Shift + E` hoặc nút `Manage Hub`):**
-  - **Tab 1:** Bật/tắt Ẩn/Hiện repo & Ghim dự án nổi bật ngay lập tức.
-  - **Tab 2:** Thêm mới hoặc chỉnh sửa thông tin dự án (live URL, tech stack, mô tả 3 tầng).
-  - **Tab 3:** Lưu tạm `localStorage` và xuất trực tiếp file `src/data/projectsConfig.json`.
-- **Command Palette (`Ctrl + K`):** Tìm kiếm nhanh hỗ trợ tiếng Việt không dấu (`"tien"`, `"gpa"`, `"game"`, `"hanoi"`), bấm `Enter` để mở thẳng app trong 1 giây.
-- **Server Health Ping & Wake Up All:** Theo dõi trạng thái Vercel Edge & đánh thức Render Cold Start chỉ với 1 chạm.
-- **Portfolio Mode vs Launcher Mode:** Chuyển đổi giữa chế độ giới thiệu bản thân đầy đủ và trạm bookmark tốc độ cao kèm Cloud Consoles Dock.
+---
 
-## Chạy ở máy cá nhân (Local)
+## Ảnh chụp giao diện
+
+### Portfolio Mode
+![Portfolio Preview](docs/portfolio-preview.png)
+
+### Dev Launcher Mode
+![Dev Launcher Preview](docs/launcher-preview.png)
+
+---
+
+## Tính năng chính
+
+- **Hai chế độ hiển thị rõ mục đích (`Portfolio` & `Dev Launcher`):**
+  - **Portfolio:** Mở đầu gọn gàng với định vị, điểm nhấn nghiên cứu SemEval-2027, số liệu đồng bộ động và **3 Dự án tiêu biểu (Flagship Case Studies)** kèm biểu đồ/sơ đồ bằng chứng trực quan.
+  - **Dev Launcher:** Tìm kiếm nhanh ở đầu trang, mục **Mở thường xuyên**, bảng kiểm tra kết nối dịch vụ (gộp theo endpoint duy nhất, hiển thị trạng thái trung thực `Chưa kiểm tra` / `Đã gửi yêu cầu` / `Đang hoạt động` kèm thời điểm kiểm tra) và Cloud Consoles Dock.
+- **Tự động đồng bộ GitHub Repositories:** Lấy dữ liệu trực tiếp từ GitHub REST API kèm bộ nhớ đệm và fallback snapshot khi ngoại tuyến hoặc vượt rate-limit.
+- **Song ngữ VI / EN & Dark / Light Mode:** Chuyển đổi ngôn ngữ nhất quán toàn trang và bảo toàn các chỉnh sửa cá nhân trong Manage Hub khi chuyển sang tiếng Anh.
+- **Command Palette (`Ctrl + K`) & Truy cập bàn phím:** Tìm kiếm tiếng Việt không dấu, hỗ trợ phím mũi tên, giữ tiêu điểm (focus trap) bên trong các hộp thoại và trả tiêu điểm về nút mở khi nhấn `Esc`.
+- **Xem CV & In PDF A4:** Mở bản xem trước CV (`Xem CV`) và hỗ trợ in/lưu PDF nhiều trang không bị cắt nội dung.
+
+---
+
+## Cấu trúc mã nguồn
+
+```text
+src/
+├── components/   # Navbar, BentoHero, ProjectCard, ProjectVisualPreview, LauncherDashboard, Modals
+├── data/         # projectsConfig.json, projectsConfig.ts, profileConfig.ts, i18n.ts, githubFallback.ts
+├── hooks/        # useGitHubRepos, useProjectManager, useServerHealth, useModalFocusTrap
+├── types/        # Định nghĩa TypeScript cho dự án, cấu hình và trạng thái dịch vụ
+└── utils/        # projectMerge.ts, chuẩn hóa tìm kiếm tiếng Việt & kiểm tra URL
+```
+
+---
+
+## Chạy và Build ở máy cá nhân (Local)
 
 ```bash
+# 1. Cài đặt dependencies
 npm install
+
+# 2. Chạy server phát triển (Vite HMR)
 npm run dev
+
+# 3. Kiểm tra TypeScript và build bản production
+npm run build
+
+# 4. Xem trước bản production cục bộ
+npm run preview
 ```
 
-## Thêm / Ẩn dự án trong 30 giây
+---
 
-1. **Cách nhanh trực tiếp trên Web:** Nhấn `Ctrl + Shift + E` (hoặc bấm `Manage Hub`), bật/tắt công tắc hoặc thêm dự án mới, sau đó vào **Tab 3 → Download `projectsConfig.json`** và chép đè vào `src/data/projectsConfig.json`.
-2. **Cách sửa code trực tiếp:** Mở [`src/data/projectsConfig.json`](src/data/projectsConfig.json):
-   - Thêm tên repo vào `hiddenRepoNames` để ẩn repo GitHub.
-   - Thêm object vào `customProjects` để thêm dự án không nằm trên GitHub (Colab, Streamlit, nghiên cứu...).
+## Quy trình cập nhật từ Manage Hub lên bản công khai
 
-## Triển khai lên GitHub & Vercel
+1. Mở **Manage Hub** bằng phím tắt `Ctrl + Shift + E` (hoặc nút **Manage Hub** trong Dev Launcher / biểu tượng cài đặt ở chân trang).
+2. Chỉnh sửa trong 3 tab gọn:
+   - **Danh sách:** Ẩn/hiện repo, chọn dự án Tiêu biểu (Flagship) hoặc mở sửa nhanh.
+   - **Thêm / Sửa:** Cập nhật mô tả, URL demo/repo; các trường ngoài biểu mẫu (số liệu, thứ tự, kiến trúc, màu thẻ) đều được giữ nguyên an toàn.
+   - **Xuất cấu hình:** Xem trạng thái **“Đã lưu trên trình duyệt này”**, sau đó sao chép hoặc tải tệp `projectsConfig.json`.
+3. Chép đè tệp vừa tải vào [`src/data/projectsConfig.json`](src/data/projectsConfig.json), kiểm tra lại bằng `npm run build` rồi đẩy lên nhánh `main`:
 
 ```bash
-git init
-git add .
-git commit -m "feat: build Huan's DevHub & Portfolio"
-git branch -M main
-git remote add origin https://github.com/Winter101006/DevHub-Portfolio.git
-git push -u origin main
+git add src/data/projectsConfig.json
+git commit -m "chore: update projectsConfig from Manage Hub"
+git push origin main
 ```
 
-Sau đó vào [Vercel Dashboard](https://vercel.com/new), chọn repo `DevHub-Portfolio` và bấm **Deploy** (Framework Preset: `Vite`, Output Directory: `dist`).
+Vercel sẽ tự động build và xuất bản thay đổi lên bản công khai.

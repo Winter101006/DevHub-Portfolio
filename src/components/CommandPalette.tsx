@@ -12,8 +12,9 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getCategoryLabel, localizeProject } from '../data/i18n';
+import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import type { DevHubProject, Language, ViewMode } from '../types/project';
-import { matchesSearchQuery } from '../utils/text';
+import { hasValidLiveUrl, matchesSearchQuery } from '../utils/text';
 import { ProjectIcon } from './ProjectIcon';
 
 interface CommandPaletteProps {
@@ -58,11 +59,16 @@ export function CommandPalette({
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const dialogRef = useModalFocusTrap<HTMLDivElement>({
+    open,
+    onClose,
+    initialFocusRef: inputRef,
+  });
+
   useEffect(() => {
     if (open) {
       setQuery('');
       setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 10);
     }
   }, [open]);
 
@@ -113,12 +119,12 @@ export function CommandPalette({
         id: 'act-wake',
         title:
           lang === 'vi'
-            ? 'Ping & Đánh thức tất cả Servers'
-            : 'Ping & Wake All Servers',
+            ? 'Kiểm tra kết nối tất cả dịch vụ'
+            : 'Check All Service Endpoints',
         subtitle:
           lang === 'vi'
-            ? 'Kiểm tra kết nối các endpoint Vercel & Render'
-            : 'Check health and wake up Vercel & Render endpoints',
+            ? 'Gửi yêu cầu kiểm tra các endpoint Vercel & Render'
+            : 'Send connection checks to Vercel & Render endpoints',
         run: () => {
           onWakeAllServers();
           onClose();
@@ -129,12 +135,12 @@ export function CommandPalette({
         id: 'act-admin',
         title:
           lang === 'vi'
-            ? 'Mở Quản Trị Dự Án (Manage Hub)'
-            : 'Open Project Manager (Manage Hub)',
+            ? 'Mở Manage Hub (Quản lý dự án)'
+            : 'Open Manage Hub (Project Manager)',
         subtitle:
           lang === 'vi'
-            ? 'Ẩn/Hiện repo, Ghim dự án, Thêm mới & Xuất JSON Config'
-            : 'Show/hide repos, pin projects, add custom entries & export JSON',
+            ? 'Ẩn/Hiện repo, Ghim dự án tiêu biểu, Thêm/Sửa & Xuất JSON'
+            : 'Show/hide repos, pin flagships, edit & export JSON',
         shortcut: 'Ctrl+Shift+E',
         run: () => {
           onClose();
@@ -187,11 +193,6 @@ export function CommandPalette({
   useEffect(() => {
     if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-        return;
-      }
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         setSelectedIndex((prev) =>
@@ -207,11 +208,13 @@ export function CommandPalette({
         return;
       }
       if (e.key === 'Enter' && items[selectedIndex]) {
+        const activeTag = document.activeElement?.tagName;
+        if (activeTag === 'BUTTON' || activeTag === 'A') return;
         e.preventDefault();
         const item = items[selectedIndex];
         if (item.kind === 'action') {
           item.run();
-        } else if (e.shiftKey || !item.project.liveUrl) {
+        } else if (e.shiftKey || !hasValidLiveUrl(item.project.liveUrl)) {
           onClose();
           onOpenDetail(item.project);
         } else {
@@ -228,11 +231,16 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-start justify-center bg-black/60 px-4 pt-16 backdrop-blur-sm sm:pt-24"
+      className="no-print fixed inset-0 z-[60] flex items-start justify-center bg-black/60 px-4 pt-16 backdrop-blur-sm sm:pt-24"
       onClick={onClose}
     >
       <div
-        className="animate-scale-in w-full max-w-2xl overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-white/15 dark:bg-[#09090B]"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={lang === 'vi' ? 'Bảng tìm kiếm nhanh' : 'Quick Command Palette'}
+        tabIndex={-1}
+        className="animate-scale-in w-full max-w-2xl overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl outline-none dark:border-white/15 dark:bg-[#09090B]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input */}
@@ -270,6 +278,8 @@ export function CommandPalette({
 
                 if (item.kind === 'project') {
                   const p = item.project;
+                  const hasDemo = hasValidLiveUrl(p.liveUrl);
+
                   return (
                     <div
                       key={p.id}
@@ -283,7 +293,7 @@ export function CommandPalette({
                       <button
                         type="button"
                         onClick={() => {
-                          if (p.liveUrl) {
+                          if (hasDemo) {
                             window.open(p.liveUrl, '_blank', 'noopener,noreferrer');
                             onClose();
                           } else {
@@ -320,11 +330,12 @@ export function CommandPalette({
                             onClose();
                             onOpenDetail(p);
                           }}
+                          aria-label={lang === 'vi' ? `Chi tiết ${p.title}` : `Details for ${p.title}`}
                           className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[10px] font-medium text-zinc-600 hover:bg-zinc-100 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300"
                         >
                           <BookOpen className="h-3 w-3" />
                         </button>
-                        {p.liveUrl ? (
+                        {hasDemo ? (
                           <a
                             href={p.liveUrl}
                             target="_blank"
@@ -332,7 +343,7 @@ export function CommandPalette({
                             onClick={onClose}
                             className="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1 text-[10px] font-semibold text-white dark:bg-white dark:text-zinc-950"
                           >
-                            <span>{lang === 'vi' ? 'Mở Live' : 'Open'}</span>
+                            <span>{lang === 'vi' ? 'Mở demo' : 'Open'}</span>
                             <ArrowUpRight className="h-3 w-3" />
                           </a>
                         ) : (
@@ -397,10 +408,10 @@ export function CommandPalette({
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1">
               <CornerDownLeft className="h-3 w-3" />
-              {lang === 'vi' ? 'Enter: Mở ứng dụng' : 'Enter: Open App'}
+              {lang === 'vi' ? 'Enter: Mở nhanh' : 'Enter: Open'}
             </span>
             <span>
-              {lang === 'vi' ? 'Shift+Enter: Xem kiến trúc' : 'Shift+Enter: Architecture'}
+              {lang === 'vi' ? 'Shift+Enter: Xem chi tiết' : 'Shift+Enter: Details'}
             </span>
           </div>
           <span className="inline-flex items-center gap-1 font-mono text-[10px]">

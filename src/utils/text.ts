@@ -41,3 +41,48 @@ export function detectServerPlatform(url?: string): 'vercel' | 'render' | 'strea
   if (lower.includes('streamlit.app')) return 'streamlit';
   return 'static';
 }
+
+export function hasValidLiveUrl(url?: string | null): boolean {
+  if (!url) return false;
+  const trimmed = url.trim();
+  return /^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(trimmed);
+}
+
+/**
+ * Returns true only when the URL points to a specific repository or resource,
+ * filtering out generic GitHub profile root URLs like https://github.com/Winter101006.
+ */
+export function isSpecificRepoUrl(url?: string | null): boolean {
+  if (!hasValidLiveUrl(url)) return false;
+  try {
+    const parsed = new URL(url!.trim());
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    const segments = parsed.pathname.split('/').filter(Boolean);
+    if (host === 'github.com' || host === 'gitlab.com' || host === 'bitbucket.org') {
+      return segments.length >= 2;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function normalizeEndpointUrl(url: string): string {
+  try {
+    const parsed = new URL(url.trim());
+    const pathname = parsed.pathname.replace(/\/+$/, '') || '';
+    return `${parsed.protocol}//${parsed.host.toLowerCase()}${pathname}${parsed.search}`;
+  } catch {
+    return url.trim().toLowerCase().replace(/\/+$/, '');
+  }
+}
+
+export function formatCheckedTime(timestamp?: number): string {
+  if (!timestamp) return '';
+  const d = new Date(timestamp);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('vi-VN', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}

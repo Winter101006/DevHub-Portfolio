@@ -11,6 +11,7 @@
   body {
     background-color: #f4f7fb;
     color: #0f172a;
+    overflow-x: clip;
   }
 
   .dark body {
@@ -39,24 +40,24 @@
 
 .gemini-mesh-bg {
   background-image:
-    radial-gradient(at 15% 10%, rgba(56, 189, 248, 0.12) 0px, transparent 45%),
-    radial-gradient(at 85% 12%, rgba(139, 92, 246, 0.12) 0px, transparent 45%),
-    radial-gradient(at 50% 50%, rgba(99, 102, 241, 0.05) 0px, transparent 55%);
+    radial-gradient(at 15% 10%, rgba(56, 189, 248, 0.1) 0px, transparent 45%),
+    radial-gradient(at 85% 12%, rgba(139, 92, 246, 0.1) 0px, transparent 45%),
+    radial-gradient(at 50% 50%, rgba(99, 102, 241, 0.04) 0px, transparent 55%);
 }
 
 .dark .gemini-mesh-bg {
   background-image:
-    radial-gradient(at 15% 10%, rgba(56, 189, 248, 0.14) 0px, transparent 45%),
-    radial-gradient(at 85% 12%, rgba(139, 92, 246, 0.15) 0px, transparent 45%),
-    radial-gradient(at 50% 60%, rgba(236, 72, 153, 0.06) 0px, transparent 55%);
+    radial-gradient(at 15% 10%, rgba(56, 189, 248, 0.12) 0px, transparent 45%),
+    radial-gradient(at 85% 12%, rgba(139, 92, 246, 0.12) 0px, transparent 45%),
+    radial-gradient(at 50% 60%, rgba(99, 102, 241, 0.05) 0px, transparent 55%);
 }
 
 .bento-card {
-  @apply relative rounded-3xl border border-indigo-100/90 bg-white/90 backdrop-blur-xl shadow-[0_8px_30px_rgb(59,130,246,0.06)] transition-all duration-300 dark:border-indigo-500/15 dark:bg-[#131B2E]/90 dark:shadow-[0_8px_30px_rgb(0,0,0,0.3)];
+  @apply relative rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-xl shadow-[0_4px_20px_rgb(15,23,42,0.04)] transition-all duration-200 dark:border-white/[0.09] dark:bg-[#111827]/90 dark:shadow-[0_6px_24px_rgb(0,0,0,0.28)];
 }
 
 .bento-card-hover {
-  @apply bento-card hover:-translate-y-0.5 hover:border-indigo-300/80 hover:shadow-[0_14px_36px_rgb(79,70,229,0.12)] dark:hover:border-indigo-400/35 dark:hover:shadow-[0_14px_36px_rgb(79,70,229,0.22)];
+  @apply bento-card hover:-translate-y-0.5 hover:border-indigo-300/80 hover:shadow-[0_12px_28px_rgb(79,70,229,0.09)] dark:hover:border-indigo-400/35 dark:hover:shadow-[0_12px_28px_rgb(0,0,0,0.38)];
 }
 
 .gemini-gradient-text {
@@ -64,11 +65,79 @@
 }
 
 .gemini-btn-primary {
-  @apply bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/20 transition-all duration-200 hover:shadow-lg hover:shadow-indigo-500/30 hover:brightness-105 active:scale-[0.98];
+  @apply bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-500/20 transition-all duration-200 hover:shadow-md hover:shadow-indigo-500/30 hover:brightness-105 active:scale-[0.98];
+}
+
+@page {
+  size: A4;
+  margin: 12mm;
 }
 
 @media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .gemini-mesh-bg {
+    background: #ffffff !important;
+    background-image: none !important;
+    min-height: auto !important;
+  }
+
   .no-print {
     display: none !important;
+  }
+
+  .resume-print-modal-wrapper {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    padding: 0 !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+  }
+
+  .resume-print-sheet {
+    max-height: none !important;
+    max-width: none !important;
+    width: 100% !important;
+    overflow: visible !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .resume-print-sheet *,
+  .dark .resume-print-sheet * {
+    border-color: #e2e8f0 !important;
+  }
+
+  .dark .resume-print-sheet,
+  .dark .resume-print-sheet h1,
+  .dark .resume-print-sheet h2,
+  .dark .resume-print-sheet h3,
+  .dark .resume-print-sheet p,
+  .dark .resume-print-sheet span {
+    color: #0f172a !important;
+    background-color: transparent !important;
+  }
+
+  .resume-print-body {
+    overflow: visible !important;
+    max-height: none !important;
+    padding: 0 !important;
+  }
+
+  .resume-print-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

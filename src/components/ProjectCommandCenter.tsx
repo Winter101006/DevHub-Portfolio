@@ -8,6 +8,7 @@ import {
   List,
   Search,
   Sparkles,
+  Star,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -19,7 +20,12 @@ import type {
   Language,
   ServerHealthRecord,
 } from '../types/project';
-import { matchesSearchQuery } from '../utils/text';
+import {
+  hasValidLiveUrl,
+  isSpecificRepoUrl,
+  matchesSearchQuery,
+  normalizeEndpointUrl,
+} from '../utils/text';
 import { ProjectCard } from './ProjectCard';
 import { ProjectIcon, ServerStatusPill } from './ProjectIcon';
 
@@ -92,7 +98,7 @@ export function ProjectCommandCenter({
 
   const filteredProjects = useMemo(() => {
     return localizedProjects.filter((p) => {
-      if (onlyLive && !p.liveUrl) return false;
+      if (onlyLive && !hasValidLiveUrl(p.liveUrl)) return false;
       if (activeTab !== 'all' && p.category !== activeTab) {
         return false;
       }
@@ -128,7 +134,32 @@ export function ProjectCommandCenter({
     return base;
   }, [t.filters, counts.others]);
 
-  const liveEndpointsCount = localizedProjects.filter((p) => Boolean(p.liveUrl)).length;
+  const uniqueLiveEndpointsCount = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of localizedProjects) {
+      if (hasValidLiveUrl(p.liveUrl)) {
+        set.add(normalizeEndpointUrl(p.liveUrl));
+      }
+    }
+    return set.size;
+  }, [localizedProjects]);
+
+  const showFlagshipSplit =
+    layoutMode === 'grid' &&
+    !groupByCategory &&
+    activeTab === 'all' &&
+    !onlyLive &&
+    searchQuery.trim() === '';
+
+  const flagshipProjects = useMemo(
+    () => filteredProjects.filter((p) => p.pinned),
+    [filteredProjects]
+  );
+
+  const otherProjects = useMemo(
+    () => filteredProjects.filter((p) => !p.pinned),
+    [filteredProjects]
+  );
 
   const handleSelectTech = (tech: string) => {
     onSelectTab('all');
@@ -136,13 +167,13 @@ export function ProjectCommandCenter({
   };
 
   return (
-    <section id="projects" className="scroll-mt-20 py-10 sm:py-12">
+    <section id="projects" className="scroll-mt-20 py-8 sm:py-12">
       {/* Section Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="max-w-2xl">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-indigo-50/90 px-3 py-1 font-mono text-xs font-bold text-indigo-700 dark:border-indigo-400/25 dark:bg-indigo-500/15 dark:text-indigo-300">
             <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
-            {lang === 'vi' ? '01 · DỰ ÁN & HỆ THỐNG TIÊU BIỂU' : '01 · SELECTED ENGINEERING WORKS'}
+            {t.eyebrow}
           </span>
           <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
             <span className="gemini-gradient-text">{t.title}</span>
@@ -164,7 +195,9 @@ export function ProjectCommandCenter({
             }`}
           >
             <Globe className="h-3.5 w-3.5 text-emerald-500" />
-            <span>Web Live ({liveEndpointsCount})</span>
+            <span>
+              {lang === 'vi' ? 'Demo chạy thật' : 'Live Demos'} ({uniqueLiveEndpointsCount})
+            </span>
           </button>
 
           {activeTab === 'all' && layoutMode === 'grid' && (
@@ -193,7 +226,7 @@ export function ProjectCommandCenter({
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
-              <span>Grid</span>
+              <span>{lang === 'vi' ? 'Lưới' : 'Grid'}</span>
             </button>
             <button
               type="button"
@@ -212,7 +245,7 @@ export function ProjectCommandCenter({
       </div>
 
       {/* Filter Bar Card: Category Pills + Search Input */}
-      <div className="bento-card mt-6 flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="bento-card mt-5 flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-1.5">
           {filterButtons.map((tab) => {
             const active = activeTab === tab.id;
@@ -258,7 +291,7 @@ export function ProjectCommandCenter({
               type="button"
               onClick={() => onSearchChange('')}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-indigo-600 dark:hover:text-white"
-              aria-label="Clear search"
+              aria-label={lang === 'vi' ? 'Xóa từ khóa tìm kiếm' : 'Clear search'}
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -276,6 +309,7 @@ export function ProjectCommandCenter({
               type="button"
               onClick={() => onSearchChange('')}
               className="text-indigo-400 hover:text-indigo-700 dark:hover:text-white"
+              aria-label={lang === 'vi' ? 'Bỏ lọc' : 'Remove filter'}
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -310,16 +344,21 @@ export function ProjectCommandCenter({
             <table className="w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-indigo-100/80 bg-indigo-50/40 font-mono text-[11px] uppercase tracking-wider text-indigo-700 dark:border-indigo-500/15 dark:bg-indigo-500/10 dark:text-indigo-300">
-                  <th className="px-4 py-3.5 font-bold">Dự án &amp; Định vị</th>
-                  <th className="px-4 py-3.5 font-bold">Lĩnh vực</th>
-                  <th className="hidden px-4 py-3.5 font-bold md:table-cell">Tech Stack</th>
-                  <th className="px-4 py-3.5 font-bold">Trạng thái</th>
-                  <th className="px-4 py-3.5 text-right font-bold">Thao tác</th>
+                  <th className="px-4 py-3.5 font-bold">{t.tableProject}</th>
+                  <th className="px-4 py-3.5 font-bold">{t.tableDomain}</th>
+                  <th className="hidden px-4 py-3.5 font-bold md:table-cell">
+                    {t.tableStack}
+                  </th>
+                  <th className="px-4 py-3.5 font-bold">{t.tableStatus}</th>
+                  <th className="px-4 py-3.5 text-right font-bold">{t.tableActions}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-indigo-100/60 dark:divide-indigo-500/10">
                 {filteredProjects.map((project) => {
                   const cat = CATEGORY_MAP[project.category];
+                  const hasDemo = hasValidLiveUrl(project.liveUrl);
+                  const hasRepo = isSpecificRepoUrl(project.githubUrl);
+
                   return (
                     <tr
                       key={project.id}
@@ -333,12 +372,13 @@ export function ProjectCommandCenter({
                             size="sm"
                           />
                           <div className="min-w-0 max-w-md">
-                            <div
+                            <button
+                              type="button"
                               onClick={() => onOpenDetail(project)}
-                              className="cursor-pointer truncate text-sm font-bold text-slate-900 hover:text-indigo-600 dark:text-white dark:hover:text-indigo-300"
+                              className="block max-w-full truncate text-left text-sm font-bold text-slate-900 hover:text-indigo-600 dark:text-white dark:hover:text-indigo-300"
                             >
                               {project.title}
-                            </div>
+                            </button>
                             <p className="mt-0.5 line-clamp-1 text-xs text-slate-500 dark:text-slate-400">
                               {project.tagline}
                             </p>
@@ -365,7 +405,7 @@ export function ProjectCommandCenter({
                           ))}
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
+                      <td className="whitespace-nowrap px-4 py-3.5">
                         <ServerStatusPill
                           project={project}
                           health={healthMap[project.id]}
@@ -374,34 +414,38 @@ export function ProjectCommandCenter({
                           compact
                         />
                       </td>
-                      <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-right">
                         <div className="inline-flex items-center gap-1.5">
-                          {project.liveUrl && (
+                          {hasDemo && (
                             <a
                               href={project.liveUrl}
                               target="_blank"
                               rel="noreferrer"
                               className="gemini-btn-primary inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold"
                             >
-                              <span>Live</span>
+                              <span>{t.liveDemo}</span>
                               <ArrowUpRight className="h-3 w-3" />
                             </a>
                           )}
-                          <a
-                            href={project.githubUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-indigo-300 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200"
-                          >
-                            <Github className="h-3.5 w-3.5" />
-                          </a>
+                          {hasRepo && (
+                            <a
+                              href={project.githubUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              aria-label={t.sourceCode}
+                              title={t.sourceCode}
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-indigo-300 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200"
+                            >
+                              <Github className="h-3.5 w-3.5" />
+                            </a>
+                          )}
                           <button
                             type="button"
                             onClick={() => onOpenDetail(project)}
                             className="inline-flex items-center gap-1 rounded-lg border border-indigo-100 bg-indigo-50/70 px-2.5 py-1.5 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/20 dark:bg-indigo-500/10 dark:text-indigo-300"
                           >
                             <Layers className="h-3 w-3" />
-                            <span>Chi tiết</span>
+                            <span>{t.detailsShort}</span>
                           </button>
                         </div>
                       </td>
@@ -421,15 +465,66 @@ export function ProjectCommandCenter({
                   {section.indexLabel}
                 </span>
                 <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-                  {section.category.label}
+                  {getCategoryLabel(section.category.id, lang)}
                 </h3>
                 <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 font-mono text-xs font-bold text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
                   {section.items.length}
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 {section.items.map((project) => (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    lang={lang}
+                    health={healthMap[project.id]}
+                    featured={project.pinned}
+                    onPingServer={onPingServer}
+                    onOpenDetail={onOpenDetail}
+                    onSelectTech={handleSelectTech}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : showFlagshipSplit && flagshipProjects.length > 0 ? (
+        <div className="mt-6 space-y-8">
+          {/* Top 3 Flagship Case Studies */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <Star className="h-4 w-4 text-indigo-500" />
+              <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
+                {t.featuredHeading}
+              </h3>
+            </div>
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+              {flagshipProjects.map((project) => (
+                <ProjectCard
+                  key={project.id}
+                  project={project}
+                  lang={lang}
+                  health={healthMap[project.id]}
+                  featured
+                  onPingServer={onPingServer}
+                  onOpenDetail={onOpenDetail}
+                  onSelectTech={handleSelectTech}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Other Curated & Synced Engineering Projects */}
+          {otherProjects.length > 0 && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-t border-slate-200/80 pt-6 dark:border-white/[0.08]">
+                <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  {t.moreHeading} ({otherProjects.length})
+                </h3>
+              </div>
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                {otherProjects.map((project) => (
                   <ProjectCard
                     key={project.id}
                     project={project}
@@ -442,16 +537,17 @@ export function ProjectCommandCenter({
                 ))}
               </div>
             </div>
-          ))}
+          )}
         </div>
       ) : (
-        <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
           {filteredProjects.map((project) => (
             <ProjectCard
               key={project.id}
               project={project}
               lang={lang}
               health={healthMap[project.id]}
+              featured={project.pinned}
               onPingServer={onPingServer}
               onOpenDetail={onOpenDetail}
               onSelectTech={handleSelectTech}

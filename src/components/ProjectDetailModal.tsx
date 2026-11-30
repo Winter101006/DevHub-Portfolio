@@ -13,8 +13,11 @@ import {
 import { useEffect, useState } from 'react';
 import { getCategoryLabel, localizeProject, UI_DICT } from '../data/i18n';
 import { CATEGORY_MAP } from '../data/projectsConfig';
+import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import type { DevHubProject, Language, ServerHealthRecord } from '../types/project';
+import { hasValidLiveUrl, isSpecificRepoUrl } from '../utils/text';
 import { ProjectIcon, ServerStatusPill } from './ProjectIcon';
+import { ProjectVisualPreview } from './ProjectVisualPreview';
 
 interface ProjectDetailModalProps {
   project: DevHubProject | null;
@@ -35,15 +38,14 @@ export function ProjectDetailModal({
 }: ProjectDetailModalProps) {
   const [copiedSummary, setCopiedSummary] = useState(false);
 
+  const dialogRef = useModalFocusTrap<HTMLDivElement>({
+    open: Boolean(project),
+    onClose,
+  });
+
   useEffect(() => {
-    if (!project) return;
-    setCopiedSummary(false);
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [project, onClose]);
+    if (project) setCopiedSummary(false);
+  }, [project]);
 
   if (!project) return null;
 
@@ -51,13 +53,15 @@ export function ProjectDetailModal({
   const t = UI_DICT[lang].drawer;
   const category = CATEGORY_MAP[localized.category];
   const categoryLabel = getCategoryLabel(localized.category, lang);
+  const hasDemo = hasValidLiveUrl(localized.liveUrl);
+  const hasRepo = isSpecificRepoUrl(localized.githubUrl);
 
   const handleCopySummary = async () => {
     const lines = [
       `${localized.title} (${localized.year})`,
       localized.tagline,
-      localized.liveUrl ? `Live: ${localized.liveUrl}` : '',
-      localized.githubUrl ? `GitHub: ${localized.githubUrl}` : '',
+      hasDemo ? `Live: ${localized.liveUrl}` : '',
+      hasRepo ? `GitHub: ${localized.githubUrl}` : '',
       localized.architectureSummary ? `Architecture: ${localized.architectureSummary}` : '',
       `Stack: ${localized.techStack.join(', ')}`,
     ].filter(Boolean);
@@ -73,23 +77,28 @@ export function ProjectDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-950/60 backdrop-blur-sm"
+      className="no-print fixed inset-0 z-50 flex justify-end bg-slate-950/60 backdrop-blur-sm"
       onClick={onClose}
     >
       {/* Slide-over Drawer Panel */}
       <div
-        className="flex h-full w-full max-w-2xl flex-col border-l border-indigo-100 bg-white shadow-2xl dark:border-indigo-500/20 dark:bg-[#0E1322]"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="project-detail-title"
+        tabIndex={-1}
+        className="flex h-full w-full max-w-2xl flex-col border-l border-indigo-100 bg-white shadow-2xl outline-none dark:border-indigo-500/20 dark:bg-[#0E1322]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Bar */}
-        <div className="flex items-start justify-between gap-4 border-b border-indigo-100/80 px-6 py-5 dark:border-indigo-500/15">
-          <div className="flex items-start gap-4">
+        <div className="flex items-start justify-between gap-4 border-b border-indigo-100/80 px-5 py-4 dark:border-indigo-500/15 sm:px-6 sm:py-5">
+          <div className="flex min-w-0 items-start gap-3.5">
             <ProjectIcon
               icon={localized.icon}
               accentColor={localized.accentColor}
               size="lg"
             />
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${category.badgeClass}`}
@@ -100,21 +109,26 @@ export function ProjectDetailModal({
                 <span className="font-mono text-xs font-semibold tabular-nums text-slate-400">
                   {localized.year}
                 </span>
-                <ServerStatusPill
-                  project={localized}
-                  health={health}
-                  onPing={onPingServer}
-                  lang={lang}
-                />
+                {hasDemo && (
+                  <ServerStatusPill
+                    project={localized}
+                    health={health}
+                    onPing={onPingServer}
+                    lang={lang}
+                  />
+                )}
               </div>
 
-              <h2 className="mt-2 text-xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+              <h2
+                id="project-detail-title"
+                className="mt-2 text-lg font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-2xl"
+              >
                 {localized.title}
               </h2>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={handleCopySummary}
@@ -123,12 +137,16 @@ export function ProjectDetailModal({
               {copiedSummary ? (
                 <>
                   <Check className="h-3.5 w-3.5 text-emerald-500" />
-                  <span>{lang === 'vi' ? 'Đã chép' : 'Copied'}</span>
+                  <span className="hidden sm:inline">
+                    {lang === 'vi' ? 'Đã chép' : 'Copied'}
+                  </span>
                 </>
               ) : (
                 <>
                   <Copy className="h-3.5 w-3.5" />
-                  <span>{lang === 'vi' ? 'Chép tóm tắt' : 'Copy specs'}</span>
+                  <span className="hidden sm:inline">
+                    {lang === 'vi' ? 'Chép tóm tắt' : 'Copy specs'}
+                  </span>
                 </>
               )}
             </button>
@@ -145,9 +163,9 @@ export function ProjectDetailModal({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
+        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-6 sm:py-6">
           {/* Live Endpoint Banner */}
-          {localized.liveUrl && (
+          {hasDemo && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/50 px-4 py-3 dark:border-indigo-500/20 dark:bg-indigo-500/10">
               <a
                 href={localized.liveUrl}
@@ -168,7 +186,10 @@ export function ProjectDetailModal({
             </div>
           )}
 
-          {/* Symmetrical 4-Column Metrics Row */}
+          {/* Visual Proof Preview */}
+          <ProjectVisualPreview project={localized} lang={lang} />
+
+          {/* Metrics Row */}
           {localized.metrics && localized.metrics.length > 0 && (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {localized.metrics.map((metric) => (
@@ -190,7 +211,7 @@ export function ProjectDetailModal({
           {/* 01 · Tagline */}
           <div className="rounded-2xl border border-indigo-200/70 bg-gradient-to-r from-blue-50/80 via-indigo-50/60 to-purple-50/60 p-4 dark:border-indigo-500/20 dark:from-blue-500/10 dark:via-indigo-500/10 dark:to-purple-500/10">
             <div className="font-mono text-[11px] font-bold text-indigo-600 dark:text-indigo-300">
-              {lang === 'vi' ? '01 · Tóm tắt định vị' : '01 · Executive summary'}
+              {t.taglineLabel}
             </div>
             <p className="mt-1.5 text-sm font-bold leading-relaxed text-slate-900 dark:text-white sm:text-base">
               {localized.tagline}
@@ -201,11 +222,7 @@ export function ProjectDetailModal({
           <div>
             <div className="flex items-center gap-2 font-mono text-xs font-bold text-indigo-600 dark:text-indigo-300">
               <Layers className="h-4 w-4 text-emerald-500" />
-              <span>
-                {lang === 'vi'
-                  ? '02 · Bài toán & giải pháp thực tế'
-                  : '02 · Problem & real-world solution'}
-              </span>
+              <span>{t.overviewLabel}</span>
             </div>
             <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               {localized.overview}
@@ -216,9 +233,7 @@ export function ProjectDetailModal({
           {localized.architectureSummary && (
             <div>
               <div className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-300">
-                {lang === 'vi'
-                  ? '03 · Luồng kiến trúc hệ thống (Data & System Pipeline)'
-                  : '03 · System architecture & data pipeline'}
+                {t.archLabel}
               </div>
               <div className="mt-2 rounded-2xl border border-indigo-100 bg-slate-50 p-4 font-mono text-xs font-semibold leading-relaxed text-indigo-700 dark:border-indigo-500/20 dark:bg-[#131B2E] dark:text-indigo-300">
                 {localized.architectureSummary}
@@ -230,11 +245,7 @@ export function ProjectDetailModal({
           <div>
             <div className="flex items-center gap-2 font-mono text-xs font-bold text-indigo-600 dark:text-indigo-300">
               <Cpu className="h-4 w-4 text-violet-500" />
-              <span>
-                {lang === 'vi'
-                  ? '04 · Điểm nhấn kỹ thuật & thuật toán'
-                  : '04 · Technical highlights & algorithms'}
-              </span>
+              <span>{t.highlightsLabel}</span>
             </div>
             <ul className="mt-3 space-y-2.5">
               {localized.technicalHighlights.map((point, index) => (
@@ -252,7 +263,7 @@ export function ProjectDetailModal({
           {/* 05 · Tech Stack */}
           <div>
             <div className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-300">
-              {lang === 'vi' ? '05 · Công nghệ sử dụng' : '05 · Technology stack'}
+              {t.techLabel}
             </div>
             <div className="mt-2.5 flex flex-wrap gap-2">
               {localized.techStack.map((tech) => (
@@ -268,7 +279,7 @@ export function ProjectDetailModal({
         </div>
 
         {/* Footer Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-indigo-100/80 bg-slate-50/80 px-6 py-4 dark:border-indigo-500/15 dark:bg-[#0B0F19]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-indigo-100/80 bg-slate-50/80 px-5 py-4 dark:border-indigo-500/15 dark:bg-[#0B0F19] sm:px-6">
           <button
             type="button"
             onClick={() => onEditProject(project)}
@@ -279,7 +290,7 @@ export function ProjectDetailModal({
           </button>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {localized.githubUrl && (
+            {hasRepo && (
               <a
                 href={localized.githubUrl}
                 target="_blank"
@@ -291,7 +302,7 @@ export function ProjectDetailModal({
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </a>
             )}
-            {localized.liveUrl && (
+            {hasDemo && (
               <a
                 href={localized.liveUrl}
                 target="_blank"
