@@ -3,12 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Phạm Ngọc Huân (@Winter101006) — AI/NLP &amp; Full-Stack Portfolio · DevHub</title>
+    <title>Phạm Ngọc Huân · AI, NLP &amp; Full-stack | Huân.dev</title>
     <meta
       name="description"
-      content="Portfolio & Personal Project Launcher của Phạm Ngọc Huân — Sinh viên Khoa học Máy tính K69 VNU-HUS | AI/ML, NLP (SemEval-2027) & Full-Stack Engineer."
+      content="Phạm Ngọc Huân, sinh viên K69 ngành Khoa học Máy tính và Thông tin tại VNU-HUS. Khám phá GPA-Huan, nghiên cứu SemEval-2027 và Hanoi Explorer."
     />
-    <meta name="theme-color" content="#0B0F19" />
+    <meta name="theme-color" content="#0a101e" />
+    <link rel="preload" as="image" href="/hanoi-twilight.webp" fetchpriority="high" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
     <!-- OpenGraph / Social Share Preview -->
@@ -16,24 +17,27 @@
     <meta property="og:url" content="https://profile-github-silk.vercel.app/" />
     <meta
       property="og:title"
-      content="Phạm Ngọc Huân (@Winter101006) — AI/NLP & Full-Stack Portfolio"
+      content="Phạm Ngọc Huân · AI, NLP &amp; Full-stack | Huân.dev"
     />
     <meta
       property="og:description"
-      content="Portfolio & DevHub của Phạm Ngọc Huân (VNU-HUS K69): SemEval-2027 Task 3 NLP (0.87+ F1), HUS CS GPA Roadmap (Hybrid RAG), Finance Pro AI Voice & Full-Stack Systems."
+      content="Dự án học tập GPA-Huan, nghiên cứu ngữ nghĩa SemEval-2027 và bản đồ Hanoi Explorer của Phạm Ngọc Huân tại VNU-HUS."
     />
     <meta property="og:image" content="https://profile-github-silk.vercel.app/og-preview.png" />
+    <meta property="og:image:alt" content="Phạm Ngọc Huân · Huân.dev" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:locale" content="vi_VN" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:title"
-      content="Phạm Ngọc Huân (@Winter101006) — AI/NLP & Full-Stack Portfolio"
+      content="Phạm Ngọc Huân · AI, NLP &amp; Full-stack | Huân.dev"
     />
     <meta
       name="twitter:description"
-      content="SemEval-2027 Task 3 NLP (0.87+ F1), HUS CS GPA Roadmap (Hybrid RAG), Finance Pro AI Voice & Dev Launcher."
+      content="GPA-Huan, SemEval-2027 Task 3 and Hanoi Explorer. Selected projects by Phạm Ngọc Huân, VNU-HUS."
     />
     <meta name="twitter:image" content="https://profile-github-silk.vercel.app/og-preview.png" />
 
@@ -48,16 +52,19 @@
         try {
           var saved = localStorage.getItem('devhub_theme');
           var root = document.documentElement;
+          var meta = document.querySelector('meta[name="theme-color"]');
           if (saved === 'light') {
             root.classList.remove('dark');
+            if (meta) meta.setAttribute('content', '#f5f7fb');
           } else {
             root.classList.add('dark');
+            if (meta) meta.setAttribute('content', '#0a101e');
           }
         } catch (e) {}
       })();
     </script>
   </head>
-  <body class="bg-zinc-50 text-zinc-900 dark:bg-obsidian-950 dark:text-zinc-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+  <body class="bg-[#f5f7fb] text-slate-900 dark:bg-[#0a101e] dark:text-slate-100 antialiased selection:bg-blue-200 selection:text-blue-950">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -1,21 +1,82 @@
 import {
+  ArrowDown,
+  ArrowUp,
   ArrowUpRight,
   BookOpen,
-  Command,
   CornerDownLeft,
+  FileText,
+  Languages,
   Moon,
+  RefreshCw,
   Rocket,
   Search,
   Settings2,
   Sun,
-  Zap,
+  X,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import type { LucideIcon } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { getCategoryLabel, localizeProject } from '../data/i18n';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import type { DevHubProject, Language, ViewMode } from '../types/project';
 import { hasValidLiveUrl, matchesSearchQuery } from '../utils/text';
 import { ProjectIcon } from './ProjectIcon';
+
+const COPY = {
+  vi: {
+    title: 'Tìm lệnh và dự án',
+    close: 'Đóng bảng lệnh',
+    placeholder: 'Gõ tên dự án, công nghệ hoặc lệnh…',
+    projects: 'Dự án',
+    suggestions: 'Dự án gợi ý',
+    actions: 'Lệnh nhanh',
+    empty: 'Không tìm thấy kết quả phù hợp.',
+    count: 'kết quả',
+    open: 'Mở demo',
+    details: 'Xem chi tiết',
+    navigate: 'Di chuyển',
+    choose: 'Chọn',
+    showLauncher: 'Mở Dev Launcher',
+    showPortfolio: 'Mở Portfolio',
+    checkServices: 'Kiểm tra tất cả dịch vụ',
+    checkDescription: 'Gửi yêu cầu kết nối từ trình duyệt.',
+    manage: 'Quản lý dự án',
+    manageDescription: 'Ghim, chỉnh sửa hoặc xuất danh mục.',
+    light: 'Bật giao diện sáng',
+    dark: 'Bật giao diện tối',
+    resume: 'Xem CV / Hồ sơ ứng tuyển',
+    resumeDescription: 'Mở bản CV một trang và xuất PDF.',
+    switchLang: 'Switch to English',
+    clear: 'Xóa từ khóa',
+  },
+  en: {
+    title: 'Search projects and commands',
+    close: 'Close command palette',
+    placeholder: 'Type a project, technology, or command…',
+    projects: 'Projects',
+    suggestions: 'Suggested projects',
+    actions: 'Quick actions',
+    empty: 'No matching results.',
+    count: 'results',
+    open: 'Open demo',
+    details: 'View details',
+    navigate: 'Navigate',
+    choose: 'Select',
+    showLauncher: 'Open Dev Launcher',
+    showPortfolio: 'Open Portfolio',
+    checkServices: 'Check all services',
+    checkDescription: 'Send connection checks from your browser.',
+    manage: 'Manage projects',
+    manageDescription: 'Pin projects, edit details, or export the catalog.',
+    light: 'Switch to light mode',
+    dark: 'Switch to dark mode',
+    resume: 'View Résumé / CV',
+    resumeDescription: 'Open the one-page résumé and save as PDF.',
+    switchLang: 'Chuyển sang Tiếng Việt',
+    clear: 'Clear search',
+  },
+} as const;
 
 interface CommandPaletteProps {
   open: boolean;
@@ -27,20 +88,36 @@ interface CommandPaletteProps {
   onOpenDetail: (project: DevHubProject) => void;
   onToggleViewMode: () => void;
   onToggleTheme: () => void;
+  onToggleLang: () => void;
+  onOpenResume: () => void;
   onWakeAllServers: () => void;
   onOpenAdmin: () => void;
 }
 
-type PaletteItem =
-  | { kind: 'project'; project: DevHubProject }
-  | {
-      kind: 'action';
-      id: string;
-      title: string;
-      subtitle: string;
-      shortcut?: string;
-      run: () => void;
-    };
+interface ProjectResult {
+  kind: 'project';
+  project: DevHubProject;
+}
+
+interface ActionResult {
+  kind: 'action';
+  id: string;
+  title: string;
+  description?: string;
+  keywords?: string;
+  icon: LucideIcon;
+  run: () => void;
+}
+
+type PaletteItem = ProjectResult | ActionResult;
+
+function searchAliases(projectId: string): string {
+  const id = projectId.toLowerCase();
+  if (id.includes('finance')) return 'tien tai chinh chi tieu ngan sach';
+  if (id.includes('gpa')) return 'diem mon hoc hus roadmap gpa';
+  if (id.includes('game')) return 'game choi 3d minecraft kawaiicraft';
+  return '';
+}
 
 export function CommandPalette({
   open,
@@ -52,12 +129,19 @@ export function CommandPalette({
   onOpenDetail,
   onToggleViewMode,
   onToggleTheme,
+  onToggleLang,
+  onOpenResume,
   onWakeAllServers,
   onOpenAdmin,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
+  const titleId = useId();
+  const copy = COPY[lang];
+  const hasQuery = query.trim() !== '';
 
   const dialogRef = useModalFocusTrap<HTMLDivElement>({
     open,
@@ -66,359 +150,287 @@ export function CommandPalette({
   });
 
   useEffect(() => {
-    if (open) {
-      setQuery('');
-      setSelectedIndex(0);
-    }
+    if (!open) return;
+    setQuery('');
+    setSelectedIndex(0);
   }, [open]);
 
-  const items: PaletteItem[] = useMemo(() => {
-    const visible = projects
-      .filter((p) => !p.hidden)
-      .map((p) => localizeProject(p, lang));
+  const visibleProjects = useMemo(
+    () => projects.filter((p) => !p.hidden).map((p) => localizeProject(p, lang)),
+    [projects, lang]
+  );
 
-    const matchedProjects = visible
-      .filter((p) =>
-        matchesSearchQuery(query, [
-          p.title,
-          p.repoName,
-          p.tagline,
-          p.overview,
-          p.category,
-          p.id.includes('finance') ? 'tien tai chinh chi tieu ngan sach finance' : '',
-          p.id.includes('GPA') ? 'diem mon hoc hus roadmap gpa' : '',
-          p.id.includes('Game') ? 'game choi 3d minecraft kawaiicraft' : '',
-          ...p.techStack,
-        ])
-      )
-      .map((project): PaletteItem => ({ kind: 'project', project }));
+  const projectResults: ProjectResult[] = (hasQuery
+    ? visibleProjects.filter((p) => matchesSearchQuery(query, [
+      p.title, p.repoName, p.tagline, p.overview, p.category, getCategoryLabel(p.category, lang),
+      searchAliases(p.id), ...p.techStack,
+    ]))
+    : visibleProjects.slice(0, 5)
+  ).map((project) => ({ kind: 'project', project }));
 
-    const allQuickActions: PaletteItem[] = [
-      {
-        kind: 'action',
-        id: 'act-mode',
-        title:
-          lang === 'vi'
-            ? viewMode === 'portfolio'
-              ? 'Chuyển sang chế độ Dev Launcher'
-              : 'Chuyển sang chế độ Portfolio'
-            : viewMode === 'portfolio'
-              ? 'Switch to Dev Launcher Mode'
-              : 'Switch to Portfolio Mode',
-        subtitle:
-          lang === 'vi'
-            ? 'Thay đổi chế độ hiển thị chính'
-            : 'Toggle between Portfolio and Operations Console',
-        run: () => {
-          onToggleViewMode();
-          onClose();
-        },
-      },
-      {
-        kind: 'action',
-        id: 'act-wake',
-        title:
-          lang === 'vi'
-            ? 'Kiểm tra kết nối tất cả dịch vụ'
-            : 'Check All Service Endpoints',
-        subtitle:
-          lang === 'vi'
-            ? 'Gửi yêu cầu kiểm tra các endpoint Vercel & Render'
-            : 'Send connection checks to Vercel & Render endpoints',
-        run: () => {
-          onWakeAllServers();
-          onClose();
-        },
-      },
-      {
-        kind: 'action',
-        id: 'act-admin',
-        title:
-          lang === 'vi'
-            ? 'Mở Manage Hub (Quản lý dự án)'
-            : 'Open Manage Hub (Project Manager)',
-        subtitle:
-          lang === 'vi'
-            ? 'Ẩn/Hiện repo, Ghim dự án tiêu biểu, Thêm/Sửa & Xuất JSON'
-            : 'Show/hide repos, pin flagships, edit & export JSON',
-        shortcut: 'Ctrl+Shift+E',
-        run: () => {
-          onClose();
-          onOpenAdmin();
-        },
-      },
-      {
-        kind: 'action',
-        id: 'act-theme',
-        title:
-          lang === 'vi'
-            ? theme === 'dark'
-              ? 'Chuyển sang Giao diện Sáng (Light Mode)'
-              : 'Chuyển sang Giao diện Tối (Dark Mode)'
-            : theme === 'dark'
-              ? 'Switch to Light Mode'
-              : 'Switch to Dark Mode',
-        subtitle:
-          lang === 'vi' ? 'Đổi màu nền giao diện' : 'Toggle color appearance',
-        run: () => {
-          onToggleTheme();
-          onClose();
-        },
-      },
-    ];
+  const actions: ActionResult[] = [
+    {
+      kind: 'action',
+      id: 'resume',
+      title: copy.resume,
+      description: copy.resumeDescription,
+      keywords: 'cv resume pdf ho so ung tuyen',
+      icon: FileText,
+      run: onOpenResume,
+    },
+    {
+      kind: 'action',
+      id: 'mode',
+      title: viewMode === 'portfolio' ? copy.showLauncher : copy.showPortfolio,
+      keywords: 'dev launcher portfolio che do',
+      icon: Rocket,
+      run: onToggleViewMode,
+    },
+    ...(visibleProjects.some((p) => hasValidLiveUrl(p.liveUrl)) ? [{
+      kind: 'action' as const,
+      id: 'check',
+      title: copy.checkServices,
+      description: copy.checkDescription,
+      keywords: 'wake ping endpoint server danh thuc',
+      icon: RefreshCw,
+      run: onWakeAllServers,
+    }] : []),
+    {
+      kind: 'action',
+      id: 'manage',
+      title: copy.manage,
+      description: copy.manageDescription,
+      keywords: 'manage hub admin quan tri',
+      icon: Settings2,
+      run: onOpenAdmin,
+    },
+    {
+      kind: 'action',
+      id: 'theme',
+      title: theme === 'dark' ? copy.light : copy.dark,
+      keywords: 'theme light dark sang toi giao dien',
+      icon: theme === 'dark' ? Sun : Moon,
+      run: onToggleTheme,
+    },
+    {
+      kind: 'action',
+      id: 'lang',
+      title: copy.switchLang,
+      keywords: 'language english vietnamese ngon ngu vi en',
+      icon: Languages,
+      run: onToggleLang,
+    },
+  ];
+  const actionResults = actions.filter((act) => matchesSearchQuery(query, [act.title, act.description, act.keywords]));
+  const items = [...projectResults, ...actionResults];
+  const activeIndex = Math.min(selectedIndex, items.length - 1);
+  const activeItem = items[activeIndex];
+  const detailProject = activeItem?.kind === 'project' && hasValidLiveUrl(activeItem.project.liveUrl)
+    ? activeItem.project
+    : null;
 
-    const quickActions = allQuickActions.filter(
-      (act) =>
-        act.kind === 'action' && matchesSearchQuery(query, [act.title, act.subtitle])
+  function openDetails(project: DevHubProject) {
+    onClose();
+    onOpenDetail(project);
+  }
+
+  function activateItem(item: PaletteItem, details = false) {
+    if (item.kind === 'action') {
+      onClose();
+      item.run();
+    } else if (details || !hasValidLiveUrl(item.project.liveUrl)) {
+      openDetails(item.project);
+    } else {
+      window.open(item.project.liveUrl, '_blank', 'noopener,noreferrer');
+      onClose();
+    }
+  }
+
+  function handleSearchKey(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing || items.length === 0) return;
+    if (event.key === 'Enter' && activeItem) {
+      event.preventDefault();
+      activateItem(activeItem, event.shiftKey);
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+
+    event.preventDefault();
+    const direction = event.key === 'ArrowDown' ? 1 : -1;
+    const nextIndex = (activeIndex + direction + items.length) % items.length;
+    setSelectedIndex(nextIndex);
+
+    // Scroll the results pane only so keyboard navigation never moves the page behind the dialog.
+    const option = document.getElementById(listId + '-' + nextIndex);
+    const list = listRef.current;
+    if (!option || !list) return;
+    const optionBounds = option.getBoundingClientRect();
+    const listBounds = list.getBoundingClientRect();
+    if (optionBounds.top < listBounds.top) {
+      list.scrollTop += optionBounds.top - listBounds.top;
+    } else if (optionBounds.bottom > listBounds.bottom) {
+      list.scrollTop += optionBounds.bottom - listBounds.bottom;
+    }
+  }
+
+  function renderOption(item: PaletteItem, index: number) {
+    const selected = index === activeIndex;
+    const isProject = item.kind === 'project';
+    const isLive = isProject && hasValidLiveUrl(item.project.liveUrl);
+    const title = isProject ? item.project.title : item.title;
+    const description = isProject ? item.project.tagline : item.description;
+    const actionHint = isProject ? (isLive ? copy.open : copy.details) : '';
+    return (
+      <div
+        key={isProject ? 'project-' + item.project.id : 'action-' + item.id}
+        id={listId + '-' + index}
+        role="option"
+        aria-selected={selected}
+        onClick={() => activateItem(item)}
+        onMouseMove={() => setSelectedIndex(index)}
+        className={'flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-2.5 py-2 transition-colors ' + (
+          selected
+            ? 'border-blue-200 bg-blue-50 dark:border-blue-500/35 dark:bg-blue-500/15'
+            : 'border-transparent hover:bg-slate-50 dark:hover:bg-slate-800'
+        )}
+      >
+        {isProject ? (
+          <ProjectIcon icon={item.project.icon} accentColor={item.project.accentColor} size="sm" />
+        ) : (
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300">
+            <item.icon aria-hidden="true" className="h-4 w-4" />
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-semibold text-slate-950 dark:text-white">{title}</div>
+          {description && <p className="truncate text-xs text-slate-600 dark:text-slate-400">{description}</p>}
+        </div>
+        {isProject && (
+          <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-blue-700 dark:text-blue-300">
+            <span className="sr-only sm:not-sr-only">{actionHint}</span>
+            {isLive
+              ? <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+              : <BookOpen aria-hidden="true" className="h-4 w-4" />}
+          </span>
+        )}
+      </div>
     );
-
-    return [...matchedProjects, ...quickActions];
-  }, [
-    projects,
-    lang,
-    query,
-    viewMode,
-    theme,
-    onToggleViewMode,
-    onWakeAllServers,
-    onOpenAdmin,
-    onToggleTheme,
-    onClose,
-  ]);
-
-  useEffect(() => {
-    setSelectedIndex(0);
-  }, [query]);
-
-  useEffect(() => {
-    if (!open) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setSelectedIndex((prev) =>
-          items.length === 0 ? 0 : (prev + 1) % items.length
-        );
-        return;
-      }
-      if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setSelectedIndex((prev) =>
-          items.length === 0 ? 0 : (prev - 1 + items.length) % items.length
-        );
-        return;
-      }
-      if (e.key === 'Enter' && items[selectedIndex]) {
-        const activeTag = document.activeElement?.tagName;
-        if (activeTag === 'BUTTON' || activeTag === 'A') return;
-        e.preventDefault();
-        const item = items[selectedIndex];
-        if (item.kind === 'action') {
-          item.run();
-        } else if (e.shiftKey || !hasValidLiveUrl(item.project.liveUrl)) {
-          onClose();
-          onOpenDetail(item.project);
-        } else {
-          window.open(item.project.liveUrl, '_blank', 'noopener,noreferrer');
-          onClose();
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [open, items, selectedIndex, onClose, onOpenDetail]);
+  }
 
   if (!open) return null;
 
   return (
     <div
-      className="no-print fixed inset-0 z-[60] flex items-start justify-center bg-black/60 px-4 pt-16 backdrop-blur-sm sm:pt-24"
+      className="no-print fixed inset-0 z-[60] flex items-start justify-center overflow-hidden bg-slate-950/65 px-3 pb-4 pt-5 backdrop-blur-sm sm:px-6 sm:pt-[10vh]"
       onClick={onClose}
     >
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label={lang === 'vi' ? 'Bảng tìm kiếm nhanh' : 'Quick Command Palette'}
+        aria-labelledby={titleId}
         tabIndex={-1}
-        className="animate-scale-in w-full max-w-2xl overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl outline-none dark:border-white/15 dark:bg-[#09090B]"
+        className="flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl outline-none motion-safe:animate-scale-in dark:border-slate-700 dark:bg-[#111a2a] sm:max-h-[80vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Search Input */}
-        <div className="flex items-center gap-3 border-b border-zinc-200/80 px-4 py-3.5 dark:border-white/[0.08]">
-          <Search className="h-4 w-4 shrink-0 text-zinc-400" />
-          <input
-            ref={inputRef}
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={
-              lang === 'vi'
-                ? 'Tìm nhanh dự án (vd: "semeval", "gpa", "finance", "game") hoặc lệnh...'
-                : 'Search projects ("semeval", "gpa", "finance", "game") or commands...'
-            }
-            className="w-full bg-transparent text-sm text-zinc-900 placeholder-zinc-400 outline-none dark:text-white dark:placeholder-zinc-500"
-          />
-          <kbd className="rounded-md border border-zinc-200 bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-400">
-            ESC
-          </kbd>
-        </div>
+        <header className="shrink-0 border-b border-slate-200 p-3 dark:border-slate-700 sm:p-4">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 id={titleId} className="text-sm font-semibold text-slate-950 dark:text-white">{copy.title}</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={copy.close}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-blue-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+            >
+              <X aria-hidden="true" className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/25 flex min-h-11 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 dark:border-slate-700 dark:bg-slate-950/40 dark:focus-within:border-blue-500">
+            <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-blue-700 dark:text-blue-300" />
+            <input
+              ref={inputRef}
+              role="combobox"
+              aria-label={copy.title}
+              aria-expanded="true"
+              aria-autocomplete="list"
+              aria-controls={listId}
+              aria-activedescendant={activeItem ? listId + '-' + activeIndex : undefined}
+              autoComplete="off"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setSelectedIndex(0);
+                if (listRef.current) listRef.current.scrollTop = 0;
+              }}
+              onKeyDown={handleSearchKey}
+              placeholder={copy.placeholder}
+              className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-slate-950 outline-none placeholder:text-slate-500 dark:text-white dark:placeholder:text-slate-400"
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label={copy.clear}
+                onClick={() => {
+                  setQuery('');
+                  setSelectedIndex(0);
+                  inputRef.current?.focus();
+                }}
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+              >
+                <X aria-hidden="true" className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+          <p role="status" className="sr-only">{items.length === 0 ? copy.empty : items.length + ' ' + copy.count}</p>
+        </header>
 
-        {/* Results */}
-        <div className="max-h-[60vh] overflow-y-auto p-2">
-          {items.length === 0 ? (
-            <div className="py-10 text-center text-xs text-zinc-500 dark:text-zinc-400">
-              {lang === 'vi'
-                ? `Không có kết quả nào khớp với "${query}"`
-                : `No matching results for "${query}"`}
-            </div>
-          ) : (
-            <div className="space-y-1">
-              {items.map((item, index) => {
-                const isSelected = index === selectedIndex;
-
-                if (item.kind === 'project') {
-                  const p = item.project;
-                  const hasDemo = hasValidLiveUrl(p.liveUrl);
-
-                  return (
-                    <div
-                      key={p.id}
-                      onMouseEnter={() => setSelectedIndex(index)}
-                      className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition ${
-                        isSelected
-                          ? 'bg-zinc-100 dark:bg-white/[0.07]'
-                          : 'hover:bg-zinc-100/70 dark:hover:bg-white/[0.04]'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (hasDemo) {
-                            window.open(p.liveUrl, '_blank', 'noopener,noreferrer');
-                            onClose();
-                          } else {
-                            onClose();
-                            onOpenDetail(p);
-                          }
-                        }}
-                        className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                      >
-                        <ProjectIcon
-                          icon={p.icon}
-                          accentColor={p.accentColor}
-                          size="sm"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className="truncate text-xs font-bold text-zinc-900 dark:text-white">
-                              {p.title}
-                            </span>
-                            <span className="hidden rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 dark:bg-white/[0.06] dark:text-zinc-400 sm:inline">
-                              {getCategoryLabel(p.category, lang)}
-                            </span>
-                          </div>
-                          <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
-                            {p.tagline}
-                          </p>
-                        </div>
-                      </button>
-
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onClose();
-                            onOpenDetail(p);
-                          }}
-                          aria-label={lang === 'vi' ? `Chi tiết ${p.title}` : `Details for ${p.title}`}
-                          className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[10px] font-medium text-zinc-600 hover:bg-zinc-100 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300"
-                        >
-                          <BookOpen className="h-3 w-3" />
-                        </button>
-                        {hasDemo ? (
-                          <a
-                            href={p.liveUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            onClick={onClose}
-                            className="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1 text-[10px] font-semibold text-white dark:bg-white dark:text-zinc-950"
-                          >
-                            <span>{lang === 'vi' ? 'Mở demo' : 'Open'}</span>
-                            <ArrowUpRight className="h-3 w-3" />
-                          </a>
-                        ) : (
-                          <span className="rounded-lg border border-zinc-200 px-2 py-1 font-mono text-[10px] text-zinc-400 dark:border-white/10">
-                            {lang === 'vi' ? 'Chi tiết' : 'Details'}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                }
-
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onMouseEnter={() => setSelectedIndex(index)}
-                    onClick={item.run}
-                    className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition ${
-                      isSelected
-                        ? 'bg-zinc-100 dark:bg-white/[0.07]'
-                        : 'hover:bg-zinc-100/70 dark:hover:bg-white/[0.04]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600 dark:border-white/10 dark:bg-white/[0.05] dark:text-zinc-300">
-                        {item.id === 'act-mode' ? (
-                          <Rocket className="h-4 w-4 text-indigo-500" />
-                        ) : item.id === 'act-wake' ? (
-                          <Zap className="h-4 w-4 text-amber-500" />
-                        ) : item.id === 'act-admin' ? (
-                          <Settings2 className="h-4 w-4 text-emerald-500" />
-                        ) : theme === 'dark' ? (
-                          <Sun className="h-4 w-4 text-amber-400" />
-                        ) : (
-                          <Moon className="h-4 w-4 text-indigo-500" />
-                        )}
-                      </div>
-                      <div>
-                        <div className="text-xs font-semibold text-zinc-900 dark:text-white">
-                          {item.title}
-                        </div>
-                        <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                          {item.subtitle}
-                        </div>
-                      </div>
-                    </div>
-                    {item.shortcut && (
-                      <kbd className="rounded border border-zinc-200 bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-400">
-                        {item.shortcut}
-                      </kbd>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+        <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 sm:p-3">
+          {items.length === 0 && (
+            <p className="px-3 py-8 text-center text-sm text-slate-600 dark:text-slate-400">{copy.empty}</p>
           )}
+          <div id={listId} role="listbox" aria-label={copy.title} className="space-y-2">
+            {projectResults.length > 0 && (
+              <div role="group" aria-label={hasQuery ? copy.projects : copy.suggestions} className="space-y-0.5">
+                <div aria-hidden="true" className="px-2.5 pb-1 pt-0.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  {hasQuery ? copy.projects : copy.suggestions}
+                </div>
+                {projectResults.map(renderOption)}
+              </div>
+            )}
+            {actionResults.length > 0 && (
+              <div role="group" aria-label={copy.actions} className="space-y-0.5">
+                <div aria-hidden="true" className="px-2.5 pb-1 pt-0.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  {copy.actions}
+                </div>
+                {actionResults.map((item, index) => renderOption(item, projectResults.length + index))}
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Footer Hints */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200/80 bg-zinc-50/70 px-4 py-2.5 text-[11px] text-zinc-500 dark:border-white/[0.08] dark:bg-[#09090B] dark:text-zinc-400">
-          <div className="flex items-center gap-3">
+        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-950/30 sm:px-4">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-400">
             <span className="inline-flex items-center gap-1">
-              <CornerDownLeft className="h-3 w-3" />
-              {lang === 'vi' ? 'Enter: Mở nhanh' : 'Enter: Open'}
+              <ArrowUp aria-hidden="true" className="h-3 w-3" />
+              <ArrowDown aria-hidden="true" className="h-3 w-3" />
+              {copy.navigate}
             </span>
-            <span>
-              {lang === 'vi' ? 'Shift+Enter: Xem chi tiết' : 'Shift+Enter: Details'}
+            <span className="inline-flex items-center gap-1">
+              <CornerDownLeft aria-hidden="true" className="h-3 w-3" />
+              {copy.choose}
             </span>
           </div>
-          <span className="inline-flex items-center gap-1 font-mono text-[10px]">
-            <Command className="h-3 w-3" />
-            Command Palette
-          </span>
-        </div>
+          {detailProject && (
+            <button
+              type="button"
+              onClick={() => openDetails(detailProject)}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-blue-800 hover:bg-blue-100 focus-visible:outline focus-visible:outline-blue-500 dark:text-blue-300 dark:hover:bg-blue-500/15"
+            >
+              {copy.details}
+              <kbd className="hidden font-mono font-normal text-slate-500 dark:text-slate-400 sm:inline">Shift+Enter</kbd>
+            </button>
+          )}
+        </footer>
       </div>
     </div>
   );

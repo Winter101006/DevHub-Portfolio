@@ -16,7 +16,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getCategoryLabel } from '../data/i18n';
 import { CATEGORY_LIST, CATEGORY_MAP } from '../data/projectsConfig';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
@@ -28,11 +28,13 @@ import type {
   ProjectMetric,
   ProjectsConfigFile,
   ServerPlatform,
+  ToastMessage,
 } from '../types/project';
-import { detectServerPlatform, matchesSearchQuery } from '../utils/text';
+import { detectServerPlatform, matchesSearchQuery, normalizeText } from '../utils/text';
 import { ProjectIcon } from './ProjectIcon';
 
 type AdminTab = 'visibility' | 'form' | 'export';
+const ADMIN_TABS: AdminTab[] = ['visibility', 'form', 'export'];
 
 interface AdminManagerModalProps {
   open: boolean;
@@ -42,12 +44,16 @@ interface AdminManagerModalProps {
   config: ProjectsConfigFile;
   hasLocalEdits: boolean;
   initialEditProject?: DevHubProject | null;
-  onToggleVisibility: (identifier: string) => void;
-  onTogglePin: (project: DevHubProject) => void;
-  onSaveProject: (entry: ProjectConfigEntry, isEditingExisting: boolean) => void;
-  onDeleteCustomProject: (id: string) => void;
-  onResetDefault: () => void;
-  onNotify: (title: string, description?: string) => void;
+  onToggleVisibility: (identifier: string) => boolean | void;
+  onTogglePin: (project: DevHubProject) => boolean | void;
+  onSaveProject: (
+    entry: ProjectConfigEntry,
+    isEditingExisting: boolean,
+    changedFields?: (keyof ProjectConfigEntry)[]
+  ) => boolean | void;
+  onDeleteCustomProject: (id: string) => boolean | void;
+  onResetDefault: () => boolean | void;
+  onNotify: (title: string, description?: string, variant?: ToastMessage['variant']) => void;
 }
 
 const ICON_OPTIONS = [
@@ -96,7 +102,7 @@ function emptyFormState(): FormState {
     tagline: '',
     overview: '',
     technicalHighlightsText: '',
-    techStackText: 'React, TypeScript, Tailwind CSS',
+    techStackText: '',
     serverType: 'none',
     keepAlive: false,
     icon: 'globe',
@@ -128,6 +134,44 @@ function projectToFormState(p: DevHubProject): FormState {
   };
 }
 
+function isAllowedWebUrl(value: string): boolean {
+  if (!value) return true;
+  try {
+    const url = new URL(value);
+    return /^https?:\/\//i.test(value) && Boolean(url.hostname) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+function formToProjectEntry(form: FormState, id: string): ProjectConfigEntry {
+  const liveUrl = form.liveUrl.trim();
+  const serverType = liveUrl
+    ? form.serverType === 'none' ? detectServerPlatform(liveUrl) : form.serverType
+    : 'none';
+  return {
+    id,
+    repoName: form.repoName,
+    title: form.title.trim(),
+    category: form.category,
+    year: form.year,
+    order: form.order,
+    tagline: form.tagline.trim(),
+    overview: form.overview.trim() || form.tagline.trim(),
+    technicalHighlights: form.technicalHighlightsText.split('\n').map((line) => line.trim()).filter(Boolean),
+    architectureSummary: form.architectureSummary,
+    metrics: form.metrics,
+    techStack: form.techStackText.split(',').map((name) => name.trim()).filter(Boolean),
+    liveUrl,
+    githubUrl: form.githubUrl.trim(),
+    serverType,
+    keepAlive: serverType === 'render' && form.keepAlive,
+    icon: form.icon,
+    accentColor: form.accentColor,
+    pinned: form.pinned,
+  };
+}
+
 export function AdminManagerModal({
   open,
   lang,
@@ -148,9 +192,10 @@ export function AdminManagerModal({
   const [editingExisting, setEditingExisting] = useState(false);
   const [form, setForm] = useState<FormState>(emptyFormState);
   const [copiedJson, setCopiedJson] = useState(false);
-  const [justSavedInBrowser, setJustSavedInBrowser] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const baselineForm = useRef<FormState | null>(null);
+  const titleInput = useRef<HTMLInputElement>(null);
 
   const dialogRef = useModalFocusTrap<HTMLDivElement>({
     open,
@@ -161,15 +206,12 @@ export function AdminManagerModal({
     if (!open) return;
     setPendingDeleteId(null);
     setConfirmingReset(false);
-    setJustSavedInBrowser(false);
-    if (initialEditProject) {
-      setForm(projectToFormState(initialEditProject));
-      setEditingExisting(true);
-      setActiveTab('form');
-    } else {
-      setEditingExisting(false);
-      setActiveTab('visibility');
-    }
+    setFilterText('');
+    const nextForm = initialEditProject ? projectToFormState(initialEditProject) : emptyFormState();
+    baselineForm.current = initialEditProject ? nextForm : null;
+    setForm(nextForm);
+    setEditingExisting(Boolean(initialEditProject));
+    setActiveTab(initialEditProject ? 'form' : 'visibility');
   }, [open, initialEditProject]);
 
   const filteredManagerList = useMemo(
@@ -194,16 +236,26 @@ export function AdminManagerModal({
 
   const isVi = lang === 'vi';
 
-  const handleStartAddNew = () => {
-    setForm(emptyFormState());
-    setEditingExisting(false);
-    setActiveTab('form');
+  const focusTab = (tab: AdminTab) => {
+    setActiveTab(tab);
+    window.requestAnimationFrame(() => document.getElementById(`manage-hub-tab-${tab}`)?.focus());
+  };
+
+  const notifyStorageError = () => {
+    onNotify(
+      isVi ? 'Chưa lưu được thay đổi' : 'Changes could not be saved',
+      isVi ? 'Trình duyệt không cho phép ghi cấu hình.' : 'The browser could not write the configuration.',
+      'warning'
+    );
   };
 
   const handleEditExisting = (project: DevHubProject) => {
-    setForm(projectToFormState(project));
+    const nextForm = projectToFormState(project);
+    baselineForm.current = nextForm;
+    setForm(nextForm);
     setEditingExisting(true);
     setActiveTab('form');
+    window.requestAnimationFrame(() => titleInput.current?.focus());
   };
 
   const handleSubmitForm = (e: React.FormEvent) => {
@@ -213,62 +265,37 @@ export function AdminManagerModal({
         isVi ? 'Thiếu thông tin bắt buộc' : 'Missing required fields',
         isVi
           ? 'Vui lòng nhập Tên dự án và Tagline.'
-          : 'Please enter both Project Title and Tagline.'
+          : 'Please enter both Project Title and Tagline.',
+        'warning'
       );
       return;
     }
 
-    const generatedId =
-      form.id.trim() ||
-      `custom-${form.title
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '')}-${Date.now().toString().slice(-4)}`;
-
-    const techStack = form.techStackText
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    const technicalHighlights = form.technicalHighlightsText
-      .split('\n')
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    const liveUrl = form.liveUrl.trim();
-    const resolvedServer =
-      form.serverType === 'none' && liveUrl
-        ? detectServerPlatform(liveUrl)
-        : form.serverType;
-
-    // Preserve all non-form metadata (year, order, architectureSummary, metrics, accentColor)
-    const entry: ProjectConfigEntry = {
-      id: generatedId,
-      repoName: form.repoName,
-      title: form.title.trim(),
-      category: form.category,
-      year: form.year,
-      order: form.order,
-      tagline: form.tagline.trim(),
-      overview: form.overview.trim() || form.tagline.trim(),
-      technicalHighlights:
-        technicalHighlights.length > 0
-          ? technicalHighlights
-          : ['Cấu hình và triển khai trực tiếp từ DevHub Manage Hub.'],
-      architectureSummary: form.architectureSummary,
-      metrics: form.metrics,
-      techStack: techStack.length > 0 ? techStack : ['Web App'],
-      liveUrl,
-      githubUrl: form.githubUrl.trim(),
-      serverType: resolvedServer,
-      keepAlive: form.keepAlive,
-      icon: form.icon,
-      accentColor: form.accentColor,
-      pinned: form.pinned,
-    };
-
-    onSaveProject(entry, editingExisting);
-    setJustSavedInBrowser(true);
+    const slug = normalizeText(form.title).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const uniqueSuffix = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    const entry = formToProjectEntry(form, form.id || `custom-${slug || 'project'}-${uniqueSuffix}`);
+    if (!isAllowedWebUrl(entry.liveUrl ?? '') || !isAllowedWebUrl(entry.githubUrl ?? '')) {
+      onNotify(
+        isVi ? 'Liên kết chưa hợp lệ' : 'Invalid link',
+        isVi ? 'Nhập URL bắt đầu bằng https:// hoặc http://.' : 'Enter a URL starting with https:// or http://.',
+        'warning'
+      );
+      return;
+    }
+    const initial = baselineForm.current ? formToProjectEntry(baselineForm.current, entry.id) : null;
+    const changes = initial
+      ? (Object.keys(entry) as (keyof ProjectConfigEntry)[]).filter(
+          (field) => JSON.stringify(initial[field]) !== JSON.stringify(entry[field])
+        )
+      : undefined;
+    if (changes?.length === 0) {
+      onNotify(isVi ? 'Chưa có thay đổi' : 'No changes to save', undefined, 'info');
+      return;
+    }
+    if (onSaveProject(entry, editingExisting, changes) === false) {
+      notifyStorageError();
+      return;
+    }
     onNotify(
       editingExisting
         ? isVi
@@ -281,9 +308,10 @@ export function AdminManagerModal({
         ? `${entry.title} — mở tab Xuất cấu hình để đưa lên bản công khai.`
         : `${entry.title} — export config JSON to publish publicly.`
     );
+    baselineForm.current = null;
     setEditingExisting(false);
     setForm(emptyFormState());
-    setActiveTab('visibility');
+    focusTab('visibility');
   };
 
   const handleCopyJson = async () => {
@@ -302,19 +330,22 @@ export function AdminManagerModal({
         isVi ? 'Không thể truy cập clipboard' : 'Clipboard unavailable',
         isVi
           ? 'Hãy dùng nút Tải projectsConfig.json.'
-          : 'Please use the Download projectsConfig.json button.'
+          : 'Please use the Download projectsConfig.json button.',
+        'warning'
       );
     }
   };
 
   const handleDownloadJson = () => {
-    const blob = new Blob([jsonConfigString], { type: 'application/json' });
+    const blob = new Blob([`${jsonConfigString}\n`], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = 'projectsConfig.json';
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     onNotify(
       isVi ? 'Đã tải xuống projectsConfig.json' : 'Downloaded projectsConfig.json',
       isVi
@@ -334,11 +365,11 @@ export function AdminManagerModal({
         aria-modal="true"
         aria-labelledby="manage-hub-title"
         tabIndex={-1}
-        className="animate-scale-in flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-2xl outline-none dark:border-white/15 dark:bg-[#0E1322]"
+        className="animate-scale-in flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl outline-none dark:border-white/15 dark:bg-[#0e172a]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-5 py-4 dark:border-white/[0.08] sm:px-6">
+        <div className="flex items-center justify-between gap-2 border-b border-zinc-200/80 px-4 py-3 dark:border-white/[0.08] sm:px-6 sm:py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-500/25 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300">
               <Settings2 className="h-5 w-5" />
@@ -349,7 +380,7 @@ export function AdminManagerModal({
                   id="manage-hub-title"
                   className="text-base font-bold text-zinc-900 dark:text-white sm:text-lg"
                 >
-                  {isVi ? 'Manage Hub — Quản lý dự án' : 'Manage Hub — Project Manager'}
+                  {isVi ? 'Quản lý dự án' : 'Manage projects'}
                 </h2>
                 <kbd className="hidden rounded border border-zinc-200 bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-400 sm:inline">
                   Ctrl+Shift+E
@@ -357,8 +388,8 @@ export function AdminManagerModal({
               </div>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 {isVi
-                  ? 'Ẩn/hiện repo, chọn 3 dự án tiêu biểu, sửa nội dung giữ nguyên số liệu & xuất JSON.'
-                  : 'Show/hide repos, pin flagship case studies, edit safely without losing metrics & export JSON.'}
+                  ? 'Chọn dự án tiêu biểu, chỉnh nội dung và xuất cấu hình.'
+                  : 'Choose featured projects, edit details and export settings.'}
               </p>
             </div>
           </div>
@@ -374,7 +405,7 @@ export function AdminManagerModal({
         </div>
 
         {/* Local Save Status Banner */}
-        {(hasLocalEdits || justSavedInBrowser) && (
+        {hasLocalEdits && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/80 bg-amber-50/90 px-5 py-2.5 text-xs dark:border-amber-500/20 dark:bg-amber-500/10 sm:px-6">
             <div className="flex items-center gap-2 font-medium text-amber-800 dark:text-amber-200">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
@@ -387,7 +418,7 @@ export function AdminManagerModal({
             {activeTab !== 'export' && (
               <button
                 type="button"
-                onClick={() => setActiveTab('export')}
+                onClick={() => focusTab('export')}
                 className="rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-amber-500"
               >
                 {isVi ? 'Xuất cấu hình' : 'Export Config'}
@@ -399,12 +430,28 @@ export function AdminManagerModal({
         {/* Short, Clean Tabs Navigation */}
         <div
           role="tablist"
-          className="flex flex-wrap items-center gap-1.5 border-b border-zinc-200/80 bg-zinc-50/70 px-5 py-2.5 dark:border-white/[0.08] dark:bg-[#0B0F19]/60 sm:px-6"
+          aria-label={isVi ? 'Quản lý dự án' : 'Manage Projects'}
+          onKeyDown={(event) => {
+            const index = ADMIN_TABS.indexOf(activeTab);
+            const target = {
+              ArrowRight: (index + 1) % ADMIN_TABS.length,
+              ArrowLeft: (index - 1 + ADMIN_TABS.length) % ADMIN_TABS.length,
+              Home: 0,
+              End: ADMIN_TABS.length - 1,
+            }[event.key];
+            if (target === undefined) return;
+            event.preventDefault();
+            focusTab(ADMIN_TABS[target]);
+          }}
+          className="manager-tabs flex flex-wrap items-center gap-1.5 border-b border-zinc-200/80 bg-zinc-50/70 px-5 py-2.5 dark:border-white/[0.08] dark:bg-[#0a101e]/60 sm:px-6"
         >
           <button
             type="button"
             role="tab"
+            id="manage-hub-tab-visibility"
+            aria-controls="manage-hub-panel-visibility"
             aria-selected={activeTab === 'visibility'}
+            tabIndex={activeTab === 'visibility' ? 0 : -1}
             onClick={() => setActiveTab('visibility')}
             className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
               activeTab === 'visibility'
@@ -419,8 +466,11 @@ export function AdminManagerModal({
           <button
             type="button"
             role="tab"
+            id="manage-hub-tab-form"
+            aria-controls="manage-hub-panel-form"
             aria-selected={activeTab === 'form'}
-            onClick={handleStartAddNew}
+            tabIndex={activeTab === 'form' ? 0 : -1}
+            onClick={() => setActiveTab('form')}
             className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
               activeTab === 'form'
                 ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-950'
@@ -434,7 +484,10 @@ export function AdminManagerModal({
           <button
             type="button"
             role="tab"
+            id="manage-hub-tab-export"
+            aria-controls="manage-hub-panel-export"
             aria-selected={activeTab === 'export'}
+            tabIndex={activeTab === 'export' ? 0 : -1}
             onClick={() => setActiveTab('export')}
             className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
               activeTab === 'export'
@@ -448,7 +501,12 @@ export function AdminManagerModal({
         </div>
 
         {/* Tab Content */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+        <div
+          id={`manage-hub-panel-${activeTab}`}
+          role="tabpanel"
+          aria-labelledby={`manage-hub-tab-${activeTab}`}
+          className="flex-1 overflow-y-auto p-5 sm:p-6"
+        >
           {/* TAB 1: List */}
           {activeTab === 'visibility' && (
             <div className="space-y-4">
@@ -457,6 +515,7 @@ export function AdminManagerModal({
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
                   <input
                     type="text"
+                    aria-label={isVi ? 'Tìm dự án trong danh sách quản lý' : 'Search managed projects'}
                     value={filterText}
                     onChange={(e) => setFilterText(e.target.value)}
                     placeholder={
@@ -464,7 +523,7 @@ export function AdminManagerModal({
                         ? 'Lọc nhanh tên repo GitHub hoặc dự án...'
                         : 'Filter by repository or project name...'
                     }
-                    className="w-full rounded-xl border border-zinc-200 bg-zinc-50 py-2 pl-9 pr-3 text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0B0F19]/60 dark:text-white"
+                    className="w-full rounded-xl border border-zinc-200 bg-zinc-50 py-2 pl-9 pr-3 text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0a101e]/60 dark:text-white"
                   />
                 </div>
 
@@ -537,9 +596,9 @@ export function AdminManagerModal({
                         <button
                           type="button"
                           onClick={() => {
-                            onTogglePin(project);
-                            setJustSavedInBrowser(true);
+                            if (onTogglePin(project) === false) notifyStorageError();
                           }}
+                          aria-pressed={project.pinned}
                           className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
                             project.pinned
                               ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300'
@@ -560,20 +619,11 @@ export function AdminManagerModal({
                         <button
                           type="button"
                           onClick={() => {
-                            onToggleVisibility(identifier);
-                            setJustSavedInBrowser(true);
+                            if (onToggleVisibility(identifier) === false) notifyStorageError();
                           }}
                           role="switch"
                           aria-checked={!project.hidden}
-                          aria-label={
-                            project.hidden
-                              ? isVi
-                                ? `Hiện ${project.title}`
-                                : `Show ${project.title}`
-                              : isVi
-                                ? `Ẩn ${project.title}`
-                                : `Hide ${project.title}`
-                          }
+                          aria-label={isVi ? `Hiển thị ${project.title}` : `Show ${project.title}`}
                           className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
                             !project.hidden
                               ? 'bg-emerald-500'
@@ -600,9 +650,12 @@ export function AdminManagerModal({
                               <button
                                 type="button"
                                 onClick={() => {
-                                  onDeleteCustomProject(project.id);
+                                  if (onDeleteCustomProject(project.id) === false) {
+                                    notifyStorageError();
+                                    return;
+                                  }
                                   setPendingDeleteId(null);
-                                  setJustSavedInBrowser(true);
+                                  focusTab('visibility');
                                   onNotify(
                                     isVi ? 'Đã xóa dự án tùy chỉnh' : 'Deleted custom project',
                                     project.title
@@ -644,38 +697,56 @@ export function AdminManagerModal({
           {activeTab === 'form' && (
             <form onSubmit={handleSubmitForm} className="space-y-4">
               {editingExisting && (
-                <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/70 px-3.5 py-2.5 text-xs text-indigo-800 dark:border-indigo-500/25 dark:bg-indigo-500/10 dark:text-indigo-200">
-                  {isVi
-                    ? `Đang chỉnh sửa "${form.title}". Các trường bổ sung ngoài biểu mẫu (số liệu, thứ tự hiển thị, tóm tắt kiến trúc, màu thẻ) sẽ được giữ nguyên an toàn khi lưu.`
-                    : `Editing "${form.title}". Additional fields outside this form (metrics, order, architecture summary, accent color) are preserved safely on save.`}
+                <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-indigo-200/80 bg-indigo-50/70 px-3.5 py-2.5 text-xs text-indigo-800 dark:border-indigo-500/25 dark:bg-indigo-500/10 dark:text-indigo-200">
+                  <p className="min-w-0 flex-1">
+                    {isVi
+                      ? `Đang chỉnh sửa "${form.title}". Các trường bổ sung ngoài biểu mẫu (số liệu, thứ tự hiển thị, tóm tắt kiến trúc, màu thẻ) sẽ được giữ nguyên an toàn khi lưu.`
+                      : `Editing "${form.title}". Additional fields outside this form (metrics, order, architecture summary, accent color) are preserved safely on save.`}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      baselineForm.current = null;
+                      setEditingExisting(false);
+                      setForm(emptyFormState());
+                      window.requestAnimationFrame(() => titleInput.current?.focus());
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-indigo-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-200 dark:hover:bg-indigo-500/25"
+                  >
+                    <PlusCircle className="h-3.5 w-3.5" />
+                    {isVi ? 'Tạo dự án mới' : 'New project instead'}
+                  </button>
                 </div>
               )}
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+                  <label htmlFor="manage-field-title" className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
                     {isVi ? 'Tên dự án *' : 'Project Title *'}
                   </label>
                   <input
+                    id="manage-field-title"
+                    ref={titleInput}
                     type="text"
                     required
                     value={form.title}
                     onChange={(e) => setForm({ ...form, title: e.target.value })}
-                    placeholder="VD: Hanoi Explorer AI Chatbot"
-                    className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0B0F19]/60 dark:text-white"
+                    placeholder={isVi ? 'Ví dụ: Hanoi Explorer' : 'Example: Hanoi Explorer'}
+                    className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0a101e]/60 dark:text-white"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+                  <label htmlFor="manage-field-category" className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
                     {isVi ? 'Danh mục' : 'Domain'}
                   </label>
                   <select
+                    id="manage-field-category"
                     value={form.category}
                     onChange={(e) =>
                       setForm({ ...form, category: e.target.value as CategoryId })
                     }
-                    className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0B0F19]/60 dark:text-white"
+                    className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0a101e]/60 dark:text-white"
                   >
                     {CATEGORY_LIST.map((cat) => (
                       <option key={cat.id} value={cat.id}>
@@ -686,36 +757,43 @@ export function AdminManagerModal({
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+                  <label htmlFor="manage-field-demo-url" className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
                     {isVi ? 'URL Demo đang chạy (Live Demo)' : 'Running Live Demo URL'}
                   </label>
                   <input
+                    id="manage-field-demo-url"
                     type="url"
                     value={form.liveUrl}
                     onChange={(e) => setForm({ ...form, liveUrl: e.target.value })}
                     placeholder="https://my-app.vercel.app"
-                    className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0B0F19]/60 dark:text-white"
+                    className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0a101e]/60 dark:text-white"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+                  <label htmlFor="manage-field-source-url" className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
                     {isVi ? 'URL Repository cụ thể (GitHub / Colab)' : 'Specific Repository URL'}
                   </label>
                   <input
+                    id="manage-field-source-url"
+                    aria-describedby="manage-field-source-url-hint"
                     type="url"
                     value={form.githubUrl}
                     onChange={(e) => setForm({ ...form, githubUrl: e.target.value })}
                     placeholder="https://github.com/Winter101006/repo-name"
-                    className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0B0F19]/60 dark:text-white"
+                    className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0a101e]/60 dark:text-white"
                   />
+                  <p id="manage-field-source-url-hint" className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                    {isVi ? 'Để trống để ẩn liên kết mã nguồn.' : 'Leave blank to hide the source link.'}
+                  </p>
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+                  <label htmlFor="manage-field-platform" className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
                     {isVi ? 'Nền tảng Hosting' : 'Hosting Platform'}
                   </label>
                   <select
+                    id="manage-field-platform"
                     value={form.serverType}
                     onChange={(e) =>
                       setForm({
@@ -723,27 +801,28 @@ export function AdminManagerModal({
                         serverType: e.target.value as ServerPlatform,
                       })
                     }
-                    className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0B0F19]/60 dark:text-white"
+                    className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0a101e]/60 dark:text-white"
                   >
                     <option value="vercel">Vercel (Edge / Cloud)</option>
                     <option value="render">Render Cloud</option>
                     <option value="streamlit">Streamlit Cloud</option>
                     <option value="static">Static / Other</option>
                     <option value="none">
-                      {isVi ? 'Không có bản chạy công khai' : 'No public live URL'}
+                      {isVi ? 'Tự xác định theo URL' : 'Detect from URL'}
                     </option>
                   </select>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+                    <label htmlFor="manage-field-icon" className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
                       {isVi ? 'Biểu tượng' : 'Icon'}
                     </label>
                     <select
+                      id="manage-field-icon"
                       value={form.icon}
                       onChange={(e) => setForm({ ...form, icon: e.target.value })}
-                      className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0B0F19]/60 dark:text-white"
+                      className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0a101e]/60 dark:text-white"
                     >
                       {ICON_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -754,72 +833,78 @@ export function AdminManagerModal({
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+                    <label htmlFor="manage-field-year" className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
                       {isVi ? 'Năm' : 'Year'}
                     </label>
                     <input
+                      id="manage-field-year"
                       type="text"
+                      inputMode="numeric"
                       value={form.year ?? ''}
                       onChange={(e) => setForm({ ...form, year: e.target.value })}
                       placeholder="2026"
-                      className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0B0F19]/60 dark:text-white"
+                      className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0a101e]/60 dark:text-white"
                     />
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+                <label htmlFor="manage-field-tagline" className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
                   {isVi ? 'Tagline (1 câu định vị ngắn gọn) *' : 'Tagline (1-sentence summary) *'}
                 </label>
                 <input
+                  id="manage-field-tagline"
                   type="text"
                   required
                   value={form.tagline}
                   onChange={(e) => setForm({ ...form, tagline: e.target.value })}
-                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0B0F19]/60 dark:text-white"
+                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0a101e]/60 dark:text-white"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+                <label htmlFor="manage-field-overview" className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
                   {isVi
                     ? 'Overview (Bài toán, phần phụ trách & kết quả)'
                     : 'Overview (Problem, ownership & result)'}
                 </label>
                 <textarea
+                  id="manage-field-overview"
                   rows={3}
                   value={form.overview}
                   onChange={(e) => setForm({ ...form, overview: e.target.value })}
-                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0B0F19]/60 dark:text-white"
+                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0a101e]/60 dark:text-white"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+                <label htmlFor="manage-field-highlights" className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
                   {isVi
                     ? 'Điểm nhấn kỹ thuật (mỗi dòng 1 ý)'
                     : 'Technical Highlights (one per line)'}
                 </label>
                 <textarea
+                  id="manage-field-highlights"
                   rows={3}
                   value={form.technicalHighlightsText}
                   onChange={(e) =>
                     setForm({ ...form, technicalHighlightsText: e.target.value })
                   }
-                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0B0F19]/60 dark:text-white"
+                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0a101e]/60 dark:text-white"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+                <label htmlFor="manage-field-stack" className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-200">
                   {isVi ? 'Tech Stack (phân cách bằng dấu phẩy)' : 'Tech Stack (comma-separated)'}
                 </label>
                 <input
+                  id="manage-field-stack"
                   type="text"
                   value={form.techStackText}
                   onChange={(e) => setForm({ ...form, techStackText: e.target.value })}
-                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0B0F19]/60 dark:text-white"
+                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-xs text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-[#0a101e]/60 dark:text-white"
                 />
               </div>
 
@@ -838,7 +923,9 @@ export function AdminManagerModal({
                   <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-200">
                     <input
                       type="checkbox"
-                      checked={form.keepAlive}
+                      checked={Boolean(form.liveUrl.trim()) && form.keepAlive}
+                      disabled={!form.liveUrl.trim() || (form.serverType !== 'render' &&
+                        !(form.serverType === 'none' && detectServerPlatform(form.liveUrl) === 'render'))}
                       onChange={(e) => setForm({ ...form, keepAlive: e.target.checked })}
                       className="h-4 w-4 rounded border-zinc-300 text-emerald-600 focus:ring-emerald-500"
                     />
@@ -850,9 +937,10 @@ export function AdminManagerModal({
                   <button
                     type="button"
                     onClick={() => {
+                      baselineForm.current = null;
                       setEditingExisting(false);
                       setForm(emptyFormState());
-                      setActiveTab('visibility');
+                      focusTab('visibility');
                     }}
                     className="rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold text-zinc-600 hover:bg-zinc-100 dark:border-white/10 dark:text-zinc-300"
                   >
@@ -991,9 +1079,12 @@ export function AdminManagerModal({
                         <button
                           type="button"
                           onClick={() => {
-                            onResetDefault();
+                            if (onResetDefault() === false) {
+                              notifyStorageError();
+                              return;
+                            }
                             setConfirmingReset(false);
-                            setJustSavedInBrowser(false);
+                            focusTab('export');
                             onNotify(
                               isVi ? 'Đã khôi phục cấu hình gốc' : 'Restored default config',
                               isVi

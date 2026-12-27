@@ -123,92 +123,61 @@ export function ServerStatusPill({
   if (state === 'checking' || state === 'waking') {
     return (
       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-600 dark:text-sky-400">
-        <Loader2 className="h-3 w-3 animate-spin" />
+        <Loader2 aria-hidden="true" className="h-3 w-3 motion-safe:animate-spin" />
         {state === 'waking' ? t.statusWaking : t.statusChecking}
       </span>
     );
   }
 
-  if (state === 'unreachable') {
-    return (
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onPing?.(project);
-        }}
-        title={health?.message}
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600 transition hover:opacity-80 dark:text-rose-400"
-      >
-        <Activity className="h-3 w-3" />
-        <span>
-          {t.statusUnreachable}
-          {!compact && checkedAtLabel ? ` · ${checkedAtLabel}` : ''}
-        </span>
-      </button>
-    );
-  }
+  const states = {
+    unreachable: {
+      label: t.statusUnreachable,
+      tone: 'text-rose-600 dark:text-rose-400',
+      icon: <Activity aria-hidden="true" className="h-3 w-3" />,
+    },
+    'request-sent': {
+      label: t.statusRequestSent,
+      tone: 'text-sky-600 dark:text-sky-400',
+      icon: <Radio aria-hidden="true" className="h-3 w-3" />,
+    },
+    online: {
+      label: t.statusOnline,
+      tone: 'text-emerald-600 dark:text-emerald-400',
+      icon: <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />,
+    },
+    unchecked: {
+      label: t.statusUnchecked,
+      tone: 'text-slate-500 dark:text-slate-400',
+      icon: <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-slate-400 dark:bg-slate-500" />,
+    },
+  };
+  const { label, tone, icon } = states[state === 'local' ? 'unchecked' : state];
+  const checkLabel = lang === 'vi' ? `Kiểm tra ${project.title}` : `Check ${project.title}`;
+  const tooltip = state === 'request-sent' && lang === 'en'
+    ? 'Browser request sent. The HTTP status is unavailable for cross-origin responses.'
+    : lang === 'vi' ? health?.message : undefined;
+  const className = `inline-flex items-center gap-1.5 text-xs font-medium ${tone}`;
+  const content = (
+    <>
+      {icon}
+      <span>{label}{!compact && checkedAtLabel ? ` · ${checkedAtLabel}` : ''}</span>
+    </>
+  );
 
-  if (state === 'request-sent') {
-    return (
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onPing?.(project);
-        }}
-        title={
-          lang === 'vi'
-            ? `Đã gửi yêu cầu qua trình duyệt (no-cors, không đọc được mã HTTP)${checkedAtLabel ? ` lúc ${checkedAtLabel}` : ''}${health?.latencyMs ? ` · ${health.latencyMs}ms` : ''}`
-            : `Browser request reached host (no-cors, HTTP status not readable)${checkedAtLabel ? ` at ${checkedAtLabel}` : ''}${health?.latencyMs ? ` · ${health.latencyMs}ms` : ''}`
-        }
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-600 transition hover:opacity-80 dark:text-sky-400"
-      >
-        <Radio className="h-3 w-3" />
-        <span>
-          {t.statusRequestSent}
-          {checkedAtLabel ? ` · ${checkedAtLabel}` : ''}
-        </span>
-      </button>
-    );
-  }
-
-  if (state === 'online') {
-    return (
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onPing?.(project);
-        }}
-        title={health?.message}
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 transition hover:opacity-80 dark:text-emerald-400"
-      >
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-        <span>
-          {t.statusOnline}
-          {checkedAtLabel ? ` · ${checkedAtLabel}` : ''}
-        </span>
-      </button>
-    );
-  }
-
-  return (
+  return onPing ? (
     <button
       type="button"
       onClick={(e) => {
         e.stopPropagation();
-        onPing?.(project);
+        onPing(project);
       }}
-      title={
-        lang === 'vi'
-          ? 'Chưa kiểm tra — Bấm để gửi yêu cầu kiểm tra kết nối'
-          : 'Not checked yet — Click to send a connection check'
-      }
-      className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 transition hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-300"
+      aria-label={`${label}. ${checkLabel}`}
+      title={tooltip ?? checkLabel}
+      className={`${className} transition hover:opacity-80`}
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-slate-400 dark:bg-slate-500" />
-      <span>{t.statusUnchecked}</span>
+      {content}
     </button>
+  ) : (
+    <span className={className} title={tooltip}>{content}</span>
   );
 }

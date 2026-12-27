@@ -5,17 +5,21 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    color-scheme: light;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 
+  html.dark {
+    color-scheme: dark;
+  }
+
   body {
-    background-color: #f4f7fb;
+    background-color: #f5f7fb;
     color: #0f172a;
-    overflow-x: clip;
   }
 
   .dark body {
-    background-color: #0b0f19;
+    background-color: #0a101e;
     color: #f1f5f9;
   }
 
@@ -38,34 +42,166 @@
   }
 }
 
-.gemini-mesh-bg {
-  background-image:
-    radial-gradient(at 15% 10%, rgba(56, 189, 248, 0.1) 0px, transparent 45%),
-    radial-gradient(at 85% 12%, rgba(139, 92, 246, 0.1) 0px, transparent 45%),
-    radial-gradient(at 50% 50%, rgba(99, 102, 241, 0.04) 0px, transparent 55%);
+.page-width {
+  @apply mx-auto w-full max-w-[1256px] px-4 sm:px-7;
 }
 
-.dark .gemini-mesh-bg {
-  background-image:
-    radial-gradient(at 15% 10%, rgba(56, 189, 248, 0.12) 0px, transparent 45%),
-    radial-gradient(at 85% 12%, rgba(139, 92, 246, 0.12) 0px, transparent 45%),
-    radial-gradient(at 50% 60%, rgba(99, 102, 241, 0.05) 0px, transparent 55%);
+:focus-visible,
+label:has(select:focus-visible) {
+  outline: 3px solid #60a5fa;
+  outline-offset: 3px;
 }
 
-.bento-card {
-  @apply relative rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-xl shadow-[0_4px_20px_rgb(15,23,42,0.04)] transition-all duration-200 dark:border-white/[0.09] dark:bg-[#111827]/90 dark:shadow-[0_6px_24px_rgb(0,0,0,0.28)];
+.nav-button,
+.launcher-switch,
+.filter-chip {
+  @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 transition-colors hover:border-blue-300 hover:text-blue-700 dark:border-white/10 dark:bg-[#131d2f] dark:text-slate-200 dark:hover:border-blue-400/60 dark:hover:text-blue-200;
 }
 
-.bento-card-hover {
-  @apply bento-card hover:-translate-y-0.5 hover:border-indigo-300/80 hover:shadow-[0_12px_28px_rgb(79,70,229,0.09)] dark:hover:border-indigo-400/35 dark:hover:shadow-[0_12px_28px_rgb(0,0,0,0.38)];
+.nav-button {
+  @apply min-w-10 border-transparent bg-transparent px-2 dark:border-transparent dark:bg-transparent;
 }
 
-.gemini-gradient-text {
-  @apply bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent dark:from-sky-400 dark:via-indigo-300 dark:to-purple-400;
+.launcher-switch {
+  @apply w-full border-blue-200 bg-blue-50 px-4 font-semibold text-blue-700 dark:border-blue-400/25 dark:bg-blue-500/10 dark:text-blue-200;
+}
+
+.filter-chip[aria-pressed='true'] {
+  @apply border-blue-600 bg-blue-600 text-white dark:border-blue-500 dark:bg-blue-600 dark:text-white;
+}
+
+.profile-hero {
+  @apply relative isolate mt-5 overflow-hidden rounded-[24px] bg-[#071329] px-6 py-9 text-white sm:mt-7 sm:px-10 sm:py-11 lg:px-12 lg:py-12;
+  box-shadow: inset 0 0 0 1px #ffffff12, 0 8px 34px #030d2512;
+}
+
+.hero-scenery,
+.profile-hero::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 66% center;
+  z-index: -2;
+}
+
+.profile-hero::before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(90deg, #041022aa, #031125b0 37%, #03112505 73%),
+              linear-gradient(0deg, #03081540, transparent 32%);
+}
+
+.hero-location {
+  @apply absolute bottom-6 right-7 flex items-center gap-1.5 rounded-full border border-white/15 bg-[#040f25]/70 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm;
+}
+
+.hero-action {
+  @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/[0.09] text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/20;
 }
 
 .gemini-btn-primary {
-  @apply bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-500/20 transition-all duration-200 hover:shadow-md hover:shadow-indigo-500/30 hover:brightness-105 active:scale-[0.98];
+  @apply bg-blue-600 text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.98] dark:bg-[#316cf4] dark:hover:bg-blue-500;
+}
+
+.section-heading {
+  @apply text-[1.55rem] font-bold leading-tight tracking-[-.035em] text-slate-950 dark:text-white sm:text-[1.85rem];
+}
+
+.project-grid {
+  @apply grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3;
+}
+
+.project-card,
+.bento-card {
+  @apply min-w-0 rounded-[20px] border border-slate-200 bg-white shadow-[0_4px_16px_#14204706] dark:border-white/10 dark:bg-[#121b2d] dark:shadow-none;
+  overflow-wrap: anywhere;
+}
+
+article.project-card {
+  @apply transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 dark:hover:border-blue-400/50;
+}
+
+.tech-token {
+  @apply rounded-lg border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-blue-400 hover:text-blue-700 dark:border-white/[.07] dark:bg-white/[.045] dark:text-slate-300 dark:hover:border-blue-400/50 dark:hover:text-blue-200;
+}
+
+@media (max-width: 950px) {
+  .profile-hero::before {
+    background: linear-gradient(90deg, #041126f0, #06162fc9 52%, #03112522 100%);
+  }
+}
+
+@media (max-width: 639px) {
+  .profile-hero {
+    padding: 1.5rem 1.25rem 10.5rem;
+    border-radius: 20px;
+  }
+
+  .hero-scenery {
+    height: min(44%, 221px);
+    top: auto;
+    object-position: 79% 58%;
+  }
+
+  .profile-hero::before {
+    background: linear-gradient(0deg, #03112566, #07132900 95px, #071329e6 min(38%, 190px), #071329 min(44%, 221px));
+  }
+
+  .hero-location {
+    @apply bottom-3.5 right-4;
+  }
+}
+
+.profile-hero p { text-wrap: pretty; }
+
+input[type="range"]:focus-visible {
+  border-radius: 10px;
+  outline-offset: -2px;
+  outline-width: 2px;
+}
+
+@media (max-width: 540px) {
+  .manager-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding-inline: 8px;
+  }
+
+  .manager-tabs button {
+    flex-direction: column;
+    justify-content: center;
+    padding-inline: 2px;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+}
+
+@media (max-width: 399px) {
+  .page-width { padding-inline: 12px; }
+  .nav-button { min-width: 34px; padding-inline: 5px; gap: 4px; }
+  .hero-action { padding-inline: 9px; width: auto; font-size: 13px; }
+  .profile-hero { padding-inline: 16px; }
+  .profile-hero h1 { font-size: clamp(26px, 8vw, 32px); }
+  .profile-hero .gemini-btn-primary { padding-inline: 11px; font-size: 13px; }
+}
+
+@media (max-width: 359px) {
+  header .page-width > a { gap: 6px; }
+  header .page-width > a > span:last-child { font-size: 15px; }
+  header .page-width > div { gap: 2px; }
+  .hero-actions { gap: 6px; }
+  .hero-actions a.hero-action { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @page {
@@ -84,9 +220,8 @@
     print-color-adjust: exact;
   }
 
-  .gemini-mesh-bg {
-    background: #ffffff !important;
-    background-image: none !important;
+  #top {
+    background: white !important;
     min-height: auto !important;
   }
 
@@ -134,6 +269,15 @@
     overflow: visible !important;
     max-height: none !important;
     padding: 0 !important;
+    font-family: Arial, sans-serif;
+  }
+
+  .resume-print-body h2,
+  .dark .resume-print-body h2 {
+    color: #1e40af !important;
+    border-color: #bfdbfe !important;
+    padding-bottom: 5px;
+    margin-bottom: 7px;
   }
 
   .resume-print-card {

@@ -9,10 +9,12 @@ const FOCUSABLE_SELECTOR = [
   'select:not([disabled])',
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
+const openDialogs: HTMLElement[] = [];
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-    (el) => !el.hasAttribute('disabled') && el.offsetParent !== null
+    (el) => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') &&
+      el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible'
   );
 }
 
@@ -39,37 +41,34 @@ export function useModalFocusTrap<T extends HTMLElement = HTMLDivElement>({
   onCloseRef.current = onClose;
 
   useEffect(() => {
-    if (!open) return;
+    const container = containerRef.current;
+    if (!open || !container) return;
 
     const previouslyFocused = document.activeElement as HTMLElement | null;
+    const isTopDialog = () => openDialogs[openDialogs.length - 1] === container;
+    openDialogs.push(container);
 
-    const focusTimer = window.setTimeout(() => {
-      const container = containerRef.current;
-      if (!container) return;
-
+    const focusInside = () => {
       if (initialFocusRef?.current && container.contains(initialFocusRef.current)) {
         initialFocusRef.current.focus();
         return;
       }
-
-      const focusables = getFocusableElements(container);
-      if (focusables.length > 0) {
-        focusables[0].focus();
-      } else {
-        container.focus();
-      }
-    }, 10);
+      (getFocusableElements(container)[0] ?? container).focus();
+    };
+    const focusTimer = window.requestAnimationFrame(() => {
+      if (isTopDialog() && !container.contains(document.activeElement)) focusInside();
+    });
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (!isTopDialog() || e.defaultPrevented) return;
       if (e.key === 'Escape') {
         e.preventDefault();
+        e.stopPropagation();
         onCloseRef.current();
         return;
       }
 
       if (e.key !== 'Tab') return;
-      const container = containerRef.current;
-      if (!container) return;
 
       const focusables = getFocusableElements(container);
       if (focusables.length === 0) {
@@ -83,22 +82,32 @@ export function useModalFocusTrap<T extends HTMLElement = HTMLDivElement>({
       const active = document.activeElement as HTMLElement | null;
 
       if (e.shiftKey) {
-        if (!active || active === first || !container.contains(active)) {
+        if (!active || active === first || !focusables.includes(active)) {
           e.preventDefault();
           last.focus();
         }
-      } else if (!active || active === last || !container.contains(active)) {
+      } else if (!active || active === last || !focusables.includes(active)) {
         e.preventDefault();
         first.focus();
       }
     };
 
+    const handleFocusIn = (event: FocusEvent) => {
+      if (isTopDialog() && event.target instanceof Node && !container.contains(event.target)) {
+        focusInside();
+      }
+    };
+
     document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('focusin', handleFocusIn);
 
     return () => {
-      window.clearTimeout(focusTimer);
+      const wasTopDialog = isTopDialog();
+      openDialogs.splice(openDialogs.lastIndexOf(container), 1);
+      window.cancelAnimationFrame(focusTimer);
       document.removeEventListener('keydown', handleKeyDown);
-      if (previouslyFocused && previouslyFocused.isConnected) {
+      document.removeEventListener('focusin', handleFocusIn);
+      if (wasTopDialog && previouslyFocused?.isConnected) {
         previouslyFocused.focus();
       }
     };

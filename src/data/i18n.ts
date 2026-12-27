@@ -17,48 +17,69 @@ interface ProjectTranslation {
 }
 
 export const PROJECT_EN_TRANSLATIONS: Record<string, ProjectTranslation> = {
-  'SemEval-2027-Task3': {
-    title: 'SemEval-2027 Task 3 Pipeline',
-    tagline:
-      'Diachronic Lexical Semantic Change Detection for Swedish corpora using BGE-M3 Embeddings and Graph Label Propagation.',
-    overview:
-      'Addresses diachronic lexical semantic shift across historical Swedish corpora. Directly designed the multi-layer BGE-M3 embedding pipeline, semantic similarity graph, and Leave-One-Lemma-Out (LOLO) cross-validation protocol, achieving 0.87+ F1 on Task 1a.',
+  'GPA-Huan': {
+    title: 'HUS CIS Academic Navigator',
+    tagline: 'Explore prerequisites, plan a semester and see what grades you need to reach your target GPA.',
+    overview: 'I built HUS CIS Academic Navigator & AI Advisor (GPA-Huan) for Computer and Information Science students in the K69 cohort at VNU-HUS. Students can check prerequisites across 61 courses before registering, track exam dates and keep a notebook for each course.',
     technicalHighlights: [
-      'Dense contextual representation extraction via BGE-M3 with Layer Fusion and ±1 neighboring context token window expansion.',
-      'Cross-period semantic similarity graph construction paired with Graph Label Propagation to cluster and quantify sense shift (0.87+ F1 on Task 1a under LOLO CV).',
-      'Rigorous Leave-One-Lemma-Out (LOLO) cross-validation protocol preventing target lemma leakage during hyperparameter optimization.',
+      'Switch between formal prerequisites and supporting knowledge links. Filter the graph by degree requirement and completion status.',
+      'Model cumulative GPA on 4- and 10-point scales, solve for a graduation target and plan semesters 6 through 8.',
+      'The semester 5 workspace includes autosaved course notes, an exam calendar with countdowns and an NLP research checklist.',
+      'The FastAPI advisor combines Gemini embeddings with keyword, abbreviation and course-code matching, then cites the sources used for each answer.',
     ],
-    architectureSummary:
-      'Diachronic Swedish Corpora → BGE-M3 Layer Fusion Embeddings → Similarity Graph → Graph Label Propagation → Leave-One-Lemma-Out CV',
+    architectureSummary: 'React 18 · TypeScript · React Flow · Recharts → FastAPI → Gemini embeddings + keyword retrieval → answers with citations',
     metrics: [
-      { label: 'Task 1a (LOLO CV)', value: '0.87+ F1' },
-      { label: 'Embeddings', value: 'BGE-M3' },
-      { label: 'Algorithm', value: 'Label Propagation' },
-      { label: 'Validation', value: 'LOLO Cross-Val' },
+      { label: 'Courses', value: '61' },
+      { label: 'GPA credits', value: '129' },
+      { label: 'Graph views', value: '2' },
+      { label: 'Career paths', value: '6' },
     ],
   },
-  'GPA-Huan': {
-    title: 'HUS CS GPA & Curriculum Roadmap',
-    tagline:
-      'Interactive prerequisite course graph and Hybrid RAG AI academic advisor for VNU-HUS Computer Science students.',
-    overview:
-      'Digitizes all 61 courses (129 credits under Decision 3568) of Computer & Information Science at VNU-HUS. Built end-to-end: @xyflow/react prerequisite graph, 4.0/10.0 CPA simulator, and FastAPI Hybrid RAG backend over 67 syllabus chunks.',
+  'SemEval-2027-Task3': {
+    title: 'SemEval-2027 · Task 3',
+    tagline: 'Tracking how the meanings of Swedish words shift across historical periods.',
+    overview: 'I built a pipeline to compare how a word is used in historical texts. It combines contextual representations from multiple BGE-M3 layers with label propagation on a semantic similarity graph.',
     technicalHighlights: [
-      'Interactive directed graph for 61 courses built with @xyflow/react supporting both Mandatory Prerequisites and Knowledge Graph views.',
-      'VNU-compliant 4.0 & 10.0 CPA simulator with semester grade forecasting and compatibility scoring across 6 engineering career tracks.',
-      'FastAPI backend powered by Hybrid RAG (3072-dim Gemini Embeddings + BM25 lexical matching) indexed over 67 course syllabus chunks.',
+      'Combine several BGE-M3 layers to represent a word in context.',
+      'Connect similar contexts and propagate labels to compare sense distributions across periods.',
+      'Internal Task 1a evaluation yielded 0.87+ F1 using leave-one-lemma-out cross-validation. Each fold holds out all examples of one target lemma.',
     ],
-    architectureSummary:
-      'React 19 + TypeScript + @xyflow/react (Vercel) ↔ Python FastAPI + Hybrid RAG (Gemini 3072-dim Embeddings + BM25)',
     metrics: [
-      { label: 'Curriculum', value: '61 Courses / 129 Cr' },
-      { label: 'RAG Vectors', value: '3072-dim' },
-      { label: 'Knowledge Base', value: '67 Chunks' },
-      { label: 'Career Tracks', value: '6 Paths' },
+      { label: 'F1 · Task 1a', value: '0.87+' },
+      { label: 'Validation', value: 'LOLO CV' },
+      { label: 'Model', value: 'BGE-M3' },
+      { label: 'Language', value: 'Swedish' },
+    ],
+  },
+  'uci-gallstone-ml-classification': {
+    title: 'UCI Gallstone · Machine Learning',
+    tagline: 'Comparing classifiers on 32 non-ultrasound features from the UCI Gallstone dataset.',
+    overview: 'I led a three-person machine learning course project at VNU-HUS. I audited the input data, implemented K-NN and assembled the experimental report.',
+    technicalHighlights: [
+      'Audited the original 39 variables and selected 32 non-ultrasound features.',
+      'Compared K-NN using 32 features and 11 PCA components across three train/test splits.',
+      'Documented the experiments in a report, a slide deck and reproducible notebooks.',
+    ],
+    architectureSummary: 'UCI Gallstone → data audit → feature transformation → K-NN and reference models → evaluation',
+    metrics: [
+      { label: 'Role', value: 'Team lead' },
+      { label: 'Team size', value: '3' },
+      { label: 'Features', value: '32' },
+      { label: 'Data splits', value: '3' },
+    ],
+  },
+  'game-bida': {
+    title: '8 Ball & 9 Ball Pool',
+    tagline: 'Browser billiards with spin and collision physics, local play, computer opponents and online matches.',
+    overview: 'I implemented 8-ball and 9-ball rules and a deterministic physics simulation using JavaScript and Canvas 2D.',
+    technicalHighlights: [
+      'Separate modules handle spin, cushion rebounds, collisions and rule transitions.',
+      'Players can practise, share a device, challenge a bot at three levels, or join a two-player online room.',
+      'Firebase and PeerJS coordinate online play. Automated checks cover physics and state serialization.',
     ],
   },
   'finance-pro': {
-    title: 'Finance Pro — AI Voice Personal Finance',
+    title: 'Finance Pro',
     tagline:
       'Mobile-first personal finance app with real-time Vietnamese voice input, live waveform, Gemini AI and cashflow charts.',
     overview:
@@ -98,27 +119,23 @@ export const PROJECT_EN_TRANSLATIONS: Record<string, ProjectTranslation> = {
     ],
   },
   Game_Micute: {
-    title: 'KawaiiCraft V2.0 — 3D Co-op World',
-    tagline:
-      '4-season 3D Voxel web game with real-time 2-player Co-op, WebGL-optimized for 60 FPS on integrated-GPU laptops.',
-    overview:
-      'Browser-native 3D sandbox with three 320×320 worlds and 11 interactive mini-games. Built procedural Canvas textures, InstancedMesh draw-call batching, and 15Hz Firebase RTDB co-op sync, holding steady 60 FPS (measured on desktop Chrome 1080p, laptop iGPU).',
+    title: 'KawaiiCraft V5.3',
+    tagline: 'Explore three voxel maps and 11 mini-games together in the browser.',
+    overview: 'A two-player 3D world built with Three.js, procedural Canvas materials and Firebase Realtime Database for multiplayer synchronization.',
     technicalHighlights: [
-      'WebGL/Three.js optimization using procedural HTML5 Canvas textures (36 voxel materials generated in RAM), InstancedMesh, and hidden-face culling — steady 60 FPS measured on desktop Chrome (Intel UHD iGPU laptop, 1080p viewport, 320×320 world).',
-      'Real-time 2-player Co-op synchronization over Firebase Realtime Database (15Hz network tickrate paired with 60 FPS client-side Lerp interpolation).',
-      '11 interactive mini-games (Hide & Seek, Heart Maze, Swing, Ferris Wheel, 100 HP Arena), Delta Compression world saves, and Web Audio API synth music.',
+      'Batch blocks that share a material using InstancedMesh to reduce draw calls.',
+      'Interpolate player movement between Firebase updates.',
+      'Organize 11 activities across three 320 × 320 maps and document the architecture in an interactive guide.',
     ],
-    architectureSummary:
-      'Three.js + HTML5 Canvas Procedural Engine ↔ Firebase Realtime Database (15Hz Sync + 60FPS Lerp) ↔ Vercel Edge',
     metrics: [
-      { label: 'Chrome · iGPU', value: '60 FPS (1080p)' },
-      { label: 'World Scale', value: '3 × 320×320' },
-      { label: 'Minigames', value: '11 Modes' },
-      { label: 'Netcode', value: 'Firebase 15Hz' },
+      { label: 'Maps', value: '3' },
+      { label: 'Map size', value: '320 × 320' },
+      { label: 'Mini-games', value: '11' },
+      { label: 'Players', value: '2' },
     ],
   },
   'student-productivity-ml': {
-    title: 'Student Productivity & Spending ML Pipelines',
+    title: 'Student Productivity ML',
     tagline:
       'End-to-End Machine Learning pipelines analyzing student consumption and digital distraction with an interactive Streamlit dashboard.',
     overview:
@@ -138,33 +155,31 @@ export const PROJECT_EN_TRANSLATIONS: Record<string, ProjectTranslation> = {
     ],
   },
   'custom-hanoi-explorer': {
-    title: 'Hanoi Explorer AI Chatbot',
-    tagline:
-      'Conversational RAG AI assistant recommending 1,360+ attractions, dining spots, and cultural landmarks in Hanoi.',
-    overview:
-      'Applies Retrieval-Augmented Generation (RAG) with ChromaDB vector search and MiniLM-L12-v2 multilingual embeddings to recommend Hanoi destinations filtered by district, budget, and opening hours.',
+    title: 'Hanoi Explorer AI',
+    tagline: 'Find food and places to visit in Hanoi by neighborhood and budget, using natural Vietnamese.',
+    overview: 'I built a place finder covering 1,691 locations in 12 Hanoi districts. It combines semantic search with specific food, location and budget constraints before ranking suggestions.',
     technicalHighlights: [
-      'ChromaDB vector database indexing semantic embeddings for over 1,360 cultural, dining, and entertainment venues across Hanoi.',
-      'Multilingual query encoding via paraphrase-multilingual-MiniLM-L12-v2 supporting accented/unaccented Vietnamese and English queries.',
-      'Pre-filtering by district, budget, and opening hours prior to LLM synthesis to minimize hallucinated locations.',
+      'Collected and standardized 14 data fields across seven place categories.',
+      'Combined multilingual MiniLM and ChromaDB with Vietnamese query parsing and ranking.',
+      'Used Gemini to summarize recommendations, with a retrieval-only fallback when the AI service is unavailable.',
+      'Packaged a quantized ONNX model in Docker for Render.',
     ],
-    architectureSummary:
-      'User Query → MiniLM-L12-v2 Multilingual Encoder → ChromaDB Vector Search (1,360+ Places) + Metadata Filter → LLM Synthesis → Web UI',
+    architectureSummary: 'Vietnamese query → MiniLM + ChromaDB → filtering and ranking → Gemini or retrieved results',
     metrics: [
-      { label: 'Knowledge Base', value: '1,360+ Places' },
-      { label: 'Vector DB', value: 'ChromaDB' },
-      { label: 'Embedding', value: 'MiniLM-L12-v2' },
-      { label: 'Architecture', value: 'Hybrid RAG' },
+      { label: 'Places', value: '1,691' },
+      { label: 'Districts', value: '12' },
+      { label: 'Categories', value: '7' },
+      { label: 'Model', value: 'MiniLM' },
     ],
   },
   'custom-nutrition-ai': {
-    title: 'Student Nutrition & Calorie AI Tracker',
+    title: 'Student Nutrition Tracker',
     tagline:
       'Smart nutrition tracker computing BMI/BMR/TDEE indices and parsing Vietnamese meals into macros via LLM.',
     overview:
       'Streamlines daily energy and macro tracking for students using a standardized Vietnamese food database, parsing natural-language meal logs via LLM into calories and Protein–Carb–Fat targets.',
     technicalHighlights: [
-      'Medical-grade biometric calculation engine (BMI, Mifflin-St Jeor BMR, activity-adjusted TDEE) with dynamic macro split targets.',
+      'Estimates for energy needs and body metrics (BMI, Mifflin-St Jeor BMR, activity-adjusted TDEE) with dynamic macro split targets.',
       'Standardized nutritional database tailored for Vietnamese dishes (Pho, Bun Cha, Com Tam...) mapped to practical serving units.',
       'LLM Structured Output pipeline converting free-text meal descriptions into structured nutritional JSON and daily caloric balance alerts.',
     ],
@@ -244,22 +259,22 @@ export function getCategoryLabel(category: CategoryId, lang: Language): string {
   if (lang === 'en') {
     switch (category) {
       case 'ai-ds':
-        return 'AI & NLP Research';
+        return 'AI & machine learning';
       case 'study-life':
-        return 'Full-Stack Web';
+        return 'Full-stack web';
       case 'game-creative':
-        return 'Interactive & 3D';
+        return 'Game & 3D';
       default:
         return 'Systems & Utils';
     }
   }
   switch (category) {
     case 'ai-ds':
-      return 'AI & NLP Research';
+      return 'AI và học máy';
     case 'study-life':
-      return 'Full-Stack Web';
+      return 'Full-stack web';
     case 'game-creative':
-      return 'Interactive & 3D';
+      return 'Game & 3D';
     default:
       return 'Thư viện & Khác';
   }
@@ -281,11 +296,10 @@ export const UI_DICT = {
       closeMenu: 'Đóng menu điều hướng',
     },
     hero: {
-      statusBadge: 'Tìm kiếm cơ hội Thực tập AI/ML & Full-Stack (2026–2027)',
-      roleSubtitle: 'Sinh viên KHMT (K69) · ĐH Khoa học Tự nhiên – ĐHQGHN',
+      statusBadge: 'Đang tìm cơ hội thực tập',
+      roleSubtitle: 'AI / NLP & Phát triển web Full-stack',
       location: 'Hà Nội, Việt Nam',
-      positioning:
-        'Xây dựng hệ thống phần mềm end-to-end từ nghiên cứu NLP/ML (SemEval-2027, Hybrid RAG) đến sản phẩm Full-Stack & Cloud (Next.js, React, Spring Boot, FastAPI, PostgreSQL).',
+      positioning: 'Tôi là sinh viên năm 3 ngành Khoa học Máy tính và Thông tin tại VNU-HUS, khóa K69. Tôi nghiên cứu cách từ ngữ thay đổi nghĩa và xây dựng ứng dụng hỗ trợ sinh viên lập kế hoạch học tập.',
       ctaPrimary: 'Xem dự án',
       ctaResume: 'Xem CV',
       ctaGithub: 'GitHub',
@@ -293,20 +307,17 @@ export const UI_DICT = {
       copiedEmail: 'Đã sao chép',
     },
     projects: {
-      eyebrow: '01 · DỰ ÁN & CASE STUDY',
-      title: 'Dự Án Tiêu Biểu & Hệ Thống Đã Triển Khai',
-      subtitle:
-        'Ba dự án trọng điểm đặt lên đầu kèm bằng chứng đo lường, theo sau là danh mục đầy đủ các hệ thống AI/NLP, Full-Stack và 3D Web.',
-      featuredHeading: '3 Dự án tiêu biểu',
-      moreHeading: 'Các dự án khác',
+      title: 'Dự án',
+      featuredHeading: 'Dự án nổi bật',
+      moreHeading: 'Dự án khác',
       filters: {
         all: 'Tất cả',
-        'ai-ds': 'AI & NLP Research',
-        'study-life': 'Full-Stack Web',
-        'game-creative': 'Interactive & 3D',
+        'ai-ds': 'AI / ML',
+        'study-life': 'Full-stack',
+        'game-creative': 'Game & 3D',
         others: 'Khác',
       },
-      searchPlaceholder: 'Lọc theo tên dự án hoặc công nghệ...',
+      searchPlaceholder: 'Tìm tên dự án, công nghệ…',
       liveDemo: 'Mở demo',
       sourceCode: 'Mã nguồn',
       archDetails: 'Xem chi tiết',
@@ -318,9 +329,9 @@ export const UI_DICT = {
       statusOnline: 'Đang hoạt động',
       statusUnreachable: 'Không phản hồi',
       statusResearch: 'Mã nguồn / Nghiên cứu',
-      tableProject: 'Dự án & Định vị',
+      tableProject: 'Dự án',
       tableDomain: 'Lĩnh vực',
-      tableStack: 'Tech Stack',
+      tableStack: 'Công nghệ',
       tableStatus: 'Trạng thái',
       tableActions: 'Thao tác',
       emptyTitle: 'Không tìm thấy dự án phù hợp',
@@ -328,93 +339,62 @@ export const UI_DICT = {
       resetBtn: 'Xem tất cả dự án',
     },
     research: {
-      eyebrow: '02 · NGHIÊN CỨU & HÀNH TRÌNH',
-      title: 'Nghiên Cứu Khoa Học & Đào Tạo',
+      title: 'Nghiên cứu và học vấn',
       items: [
         {
           period: '2026 – 2027',
-          role: 'Nghiên cứu viên Sinh viên (NCKH NLP)',
-          org: 'SemEval-2027 Task 3 · Trường ĐH Khoa học Tự nhiên (VNU-HUS)',
-          summary:
-            'Nghiên cứu bài toán Phát hiện biến đổi ngữ nghĩa từ vựng đa thời kỳ (Diachronic Lexical Semantic Change Detection) trên kho ngữ liệu lịch sử tiếng Thụy Điển.',
+          role: 'Nghiên cứu xử lý ngôn ngữ tự nhiên',
+          org: 'SemEval-2027 Task 3 · VNU-HUS',
+          summary: 'Tôi nghiên cứu sự thay đổi nghĩa của từ trong các văn bản tiếng Thụy Điển qua nhiều thời kỳ.',
           bullets: [
-            'Thiết kế pipeline trích xuất biểu diễn ngữ cảnh bằng mô hình đa ngữ BGE-M3 kết hợp kỹ thuật Layer Fusion.',
-            'Áp dụng thuật toán Graph Label Propagation trên đồ thị tương đồng ngữ nghĩa và kiểm định chéo Leave-One-Lemma-Out (đạt 0.87+ F1 ở Task 1a).',
-            'Giảng viên & Cố vấn hướng dẫn: Cô Hà Mỹ Linh và anh Cao Hải An.',
+            'Kết hợp biểu diễn BGE-M3 với lan truyền nhãn trên đồ thị ngữ nghĩa.',
+            'F1 trên 0,87 ở Task 1a trong kiểm định nội bộ Leave-One-Lemma-Out.',
           ],
         },
         {
           period: '2024 – Hiện tại',
-          role: 'Thành viên Ban Học thuật & Dự án',
-          org: 'Câu lạc bộ Toán Tin (HAMIC) · Khoa Toán - Cơ - Tin học, VNU-HUS',
-          summary:
-            'Tham gia sinh hoạt học thuật, trao đổi giải thuật, trí tuệ nhân tạo và phát triển các sản phẩm phần mềm phục vụ sinh viên trong khoa.',
+          role: 'Thành viên Ban Học thuật và Dự án',
+          org: 'Câu lạc bộ Toán Tin (HAMIC) · VNU-HUS',
+          summary: 'Tham gia sinh hoạt thuật toán, học máy và phát triển ứng dụng cho sinh viên.',
           bullets: [
-            'Xây dựng công cụ HUS CS GPA & Curriculum Roadmap hỗ trợ sinh viên K69 tra cứu cây môn học tiên quyết và mô phỏng CPA.',
-            'Thực hành xây dựng các pipeline Học máy, RAG Chatbot và ứng dụng Web Full-Stack.',
+            'Phát triển HUS CIS Academic Navigator để tra cứu môn tiên quyết, mô phỏng CPA và quản lý kế hoạch học kỳ.',
           ],
         },
         {
           period: '2024 – 2028',
-          role: 'Cử nhân Khoa học Máy tính & Thông tin (K69)',
-          org: 'Trường Đại học Khoa học Tự nhiên – ĐHQGHN (VNU-HUS)',
-          summary:
-            'Chương trình đào tạo chuẩn QĐ 3568/QĐ-ĐHKHTN (129 tín chỉ), tập trung chuyên sâu vào Trí tuệ nhân tạo, Học máy và Kỹ nghệ phần mềm.',
+          role: 'Khoa học Máy tính và Thông tin · K69',
+          org: 'Trường Đại học Khoa học Tự nhiên, ĐHQGHN',
+          summary: 'Theo học chương trình cử nhân với 129 tín chỉ tính CPA, tập trung vào học máy và phát triển phần mềm.',
           bullets: [
-            'Các học phần cốt lõi: Cấu trúc dữ liệu & Giải thuật, Trí tuệ nhân tạo, Học máy, Mạng máy tính, Kiến trúc máy tính, Lập trình hướng đối tượng.',
+            'Trưởng nhóm ba thành viên trong bài tập lớn môn Học máy với bộ dữ liệu UCI Gallstone.',
           ],
         },
       ],
     },
     skills: {
-      eyebrow: '03 · NĂNG LỰC CÔNG NGHỆ',
-      title: 'Tech Arsenal & Công Cụ Phát Triển',
+      title: 'Kỹ năng và công nghệ',
       groups: [
         {
-          title: 'Ngôn ngữ Lập trình',
-          subtitle: 'Nền tảng thuật toán, xử lý dữ liệu và phát triển hệ thống',
-          items: ['Python', 'Java 21', 'TypeScript / JavaScript', 'C / C++', 'SQL'],
+          title: 'Ngôn ngữ lập trình',
+          items: ['Python', 'Java 21', 'TypeScript', 'JavaScript', 'SQL'],
         },
         {
-          title: 'AI, Machine Learning & NLP',
-          subtitle: 'Huấn luyện mô hình, nhúng vector ngữ nghĩa và hệ thống RAG',
-          items: [
-            'PyTorch',
-            'scikit-learn',
-            'BGE-M3 / Sentence-Transformers',
-            'ChromaDB (Vector RAG)',
-            'Gemini Embeddings',
-            'Pandas & NumPy',
-            'OpenCV',
-          ],
+          title: 'Học máy và NLP',
+          items: ['PyTorch', 'scikit-learn', 'BGE-M3', 'ChromaDB', 'Gemini', 'RAG'],
         },
         {
-          title: 'Full-Stack Web & Cloud Infrastructure',
-          subtitle: 'Thiết kế REST API, giao diện tương tác và triển khai đám mây',
-          items: [
-            'Next.js 14',
-            'Spring Boot',
-            'FastAPI',
-            'React 19 / Vite',
-            'Tailwind CSS',
-            'Three.js & HTML5 Canvas',
-            'Streamlit',
-            'PostgreSQL (Neon / Supabase)',
-            'Firebase RTDB',
-            'Docker',
-            'Vercel & Render',
-          ],
+          title: 'Web và hạ tầng',
+          items: ['React', 'Next.js', 'Spring Boot', 'FastAPI', 'Three.js', 'PostgreSQL', 'Firebase', 'Docker'],
         },
       ],
     },
     contact: {
-      eyebrow: '04 · LIÊN HỆ & KẾT NỐI',
-      title: 'Sẵn Sàng Cho Các Cơ Hội Thực Tập & Hợp Tác Kỹ Thuật',
-      desc: 'Tôi đang tìm kiếm cơ hội Thực tập sinh AI/ML Engineer hoặc Full-Stack Developer tại Hà Nội. Hãy liên hệ qua Email hoặc GitHub để trao đổi thêm.',
+      title: 'Liên hệ với tôi',
+      desc: 'Tôi đang tìm cơ hội thực tập về AI, NLP hoặc phát triển web tại Hà Nội. Bạn có thể gửi email để trao đổi về vị trí phù hợp hoặc một dự án cùng quan tâm.',
       primaryEmailLabel: 'Email liên hệ',
       academicEmailLabel: 'Email học thuật (VNU-HUS)',
       copyBtn: 'Sao chép',
-      sendMailBtn: 'Gửi Email trực tiếp',
+      sendMailBtn: 'Gửi email',
       openResumeBtn: 'Xem CV',
     },
     footer: {
@@ -424,11 +404,11 @@ export const UI_DICT = {
     },
     drawer: {
       close: 'Đóng',
-      taglineLabel: '01 · Tóm tắt định vị',
-      overviewLabel: '02 · Bài toán & giải pháp thực tế',
-      archLabel: '03 · Luồng kiến trúc hệ thống (Data & System Pipeline)',
-      highlightsLabel: '04 · Điểm nhấn kỹ thuật & thuật toán',
-      techLabel: '05 · Công nghệ sử dụng',
+      taglineLabel: 'Tóm tắt',
+      overviewLabel: 'Bài toán và giải pháp',
+      archLabel: 'Kiến trúc hệ thống',
+      highlightsLabel: 'Triển khai kỹ thuật',
+      techLabel: 'Công nghệ sử dụng',
       pingBtn: 'Kiểm tra kết nối',
       editBtn: 'Chỉnh sửa dự án',
       githubBtn: 'Mã nguồn GitHub',
@@ -436,7 +416,7 @@ export const UI_DICT = {
     },
     launcher: {
       eyebrow: 'PERSONAL COMMAND CENTER',
-      title: 'Dev Launcher & Trạm Vận Hành',
+      title: 'Dev Launcher',
       desc: 'Tìm nhanh dự án, mở ứng dụng hay dùng, theo dõi trạng thái kiểm tra endpoint (Vercel, Render, Neon DB) và quản trị danh mục.',
       quickSearchPlaceholder: 'Tìm nhanh ứng dụng, repo hoặc công nghệ...',
       frequentTitle: 'Mở thường xuyên',
@@ -474,11 +454,10 @@ export const UI_DICT = {
       closeMenu: 'Close navigation menu',
     },
     hero: {
-      statusBadge: 'Open for AI/ML & Full-Stack Internships (2026–2027)',
-      roleSubtitle: 'CS Undergraduate (K69) · VNU University of Science (VNU-HUS)',
+      statusBadge: 'Open to internships',
+      roleSubtitle: 'AI / NLP & Full-stack Development',
       location: 'Hanoi, Vietnam',
-      positioning:
-        'Building end-to-end software systems from NLP/ML research (SemEval-2027, Hybrid RAG) to production Full-Stack & Cloud apps (Next.js, React, Spring Boot, FastAPI, PostgreSQL).',
+      positioning: 'I’m a third-year Computer and Information Science student at VNU-HUS, cohort K69. I study how word meanings change over time and build web tools that help students plan their degrees.',
       ctaPrimary: 'View Projects',
       ctaResume: 'View Resume',
       ctaGithub: 'GitHub',
@@ -486,20 +465,17 @@ export const UI_DICT = {
       copiedEmail: 'Copied',
     },
     projects: {
-      eyebrow: '01 · SELECTED WORKS',
-      title: 'Featured Case Studies & Systems',
-      subtitle:
-        'Three flagship case studies highlighted with concrete metrics up front, followed by the full catalog across AI/NLP, Full-Stack Web, and 3D.',
-      featuredHeading: 'Top 3 Flagship Case Studies',
-      moreHeading: 'More Engineering Projects',
+      title: 'Projects',
+      featuredHeading: 'Featured projects',
+      moreHeading: 'More projects',
       filters: {
         all: 'All',
-        'ai-ds': 'AI & NLP Research',
-        'study-life': 'Full-Stack Web',
-        'game-creative': 'Interactive & 3D',
+        'ai-ds': 'AI / ML',
+        'study-life': 'Full-stack',
+        'game-creative': 'Games & 3D',
         others: 'Others',
       },
-      searchPlaceholder: 'Filter by project name or technology...',
+      searchPlaceholder: 'Search projects or technologies…',
       liveDemo: 'Live Demo',
       sourceCode: 'Source Code',
       archDetails: 'Case Study',
@@ -521,93 +497,62 @@ export const UI_DICT = {
       resetBtn: 'Show all projects',
     },
     research: {
-      eyebrow: '02 · RESEARCH & EXPERIENCE',
-      title: 'Scientific Research & Academic Background',
+      title: 'Research and education',
       items: [
         {
           period: '2026 – 2027',
-          role: 'Undergraduate NLP Researcher',
-          org: 'SemEval-2027 Task 3 · VNU University of Science (VNU-HUS)',
-          summary:
-            'Investigating Diachronic Lexical Semantic Change Detection across historical Swedish corpora.',
+          role: 'Undergraduate NLP researcher',
+          org: 'SemEval-2027 Task 3 · VNU-HUS',
+          summary: 'I study how words change meaning across historical periods in Swedish texts.',
           bullets: [
-            'Engineered contextual token representation extraction using multilingual BGE-M3 embeddings with multi-layer fusion.',
-            'Applied Graph Label Propagation over semantic similarity graphs with strict Leave-One-Lemma-Out cross-validation (reaching 0.87+ F1 on Task 1a).',
-            'Advised by Lecturer Ha My Linh and Mentor Cao Hai An.',
+            'Combined BGE-M3 embeddings with graph-based label propagation.',
+            'Achieved 0.87+ F1 on Task 1a in internal leave-one-lemma-out cross-validation.',
           ],
         },
         {
           period: '2024 – Present',
-          role: 'Core Member — Academic & Software Division',
-          org: 'HAMIC (Mathematics & Informatics Club) · VNU-HUS',
-          summary:
-            'Participating in algorithmic seminars, applied AI/ML study groups, and building practical software utilities for students.',
+          role: 'Academic and projects team member',
+          org: 'Mathematics and Informatics Club (HAMIC) · VNU-HUS',
+          summary: 'I take part in algorithm discussions, machine learning study groups and software projects for students.',
           bullets: [
-            'Developed the HUS CS GPA & Curriculum Roadmap platform for K69 students to visualize course prerequisites and simulate CPA trajectories.',
-            'Built end-to-end Machine Learning pipelines, RAG Chatbots, and cloud-hosted web applications.',
+            'Built HUS CIS Academic Navigator to explore prerequisites, simulate GPA and plan upcoming semesters.',
           ],
         },
         {
           period: '2024 – 2028',
-          role: 'B.Sc. in Computer & Information Science (Cohort K69)',
-          org: 'VNU University of Science (VNU-HUS), Hanoi',
-          summary:
-            '129-credit Honours Curriculum (Decision 3568) specializing in Artificial Intelligence, Machine Learning, and Software Engineering.',
+          role: 'Computer and Information Science · K69',
+          org: 'VNU University of Science, Hanoi',
+          summary: 'Undergraduate program with 129 GPA credits, focused on machine learning and software engineering.',
           bullets: [
-            'Core coursework: Data Structures & Algorithms, Artificial Intelligence, Machine Learning, Computer Networks, Computer Architecture, Object-Oriented Programming.',
+            'Led a three-person team on the UCI Gallstone project for our machine learning course.',
           ],
         },
       ],
     },
     skills: {
-      eyebrow: '03 · TECH ARSENAL',
-      title: 'Engineering Stack & Tools',
+      title: 'Skills and tools',
       groups: [
         {
-          title: 'Programming Languages',
-          subtitle: 'Core foundations for algorithms, data pipelines, and backend services',
-          items: ['Python', 'Java 21', 'TypeScript / JavaScript', 'C / C++', 'SQL'],
+          title: 'Programming languages',
+          items: ['Python', 'Java 21', 'TypeScript', 'JavaScript', 'SQL'],
         },
         {
-          title: 'AI, Machine Learning & NLP',
-          subtitle: 'Model training, dense semantic embeddings, and RAG architectures',
-          items: [
-            'PyTorch',
-            'scikit-learn',
-            'BGE-M3 / Sentence-Transformers',
-            'ChromaDB (Vector RAG)',
-            'Gemini Embeddings',
-            'Pandas & NumPy',
-            'OpenCV',
-          ],
+          title: 'Machine learning and NLP',
+          items: ['PyTorch', 'scikit-learn', 'BGE-M3', 'ChromaDB', 'Gemini', 'RAG'],
         },
         {
-          title: 'Full-Stack Web & Cloud Infrastructure',
-          subtitle: 'RESTful APIs, interactive frontends, and cloud deployments',
-          items: [
-            'Next.js 14',
-            'Spring Boot',
-            'FastAPI',
-            'React 19 / Vite',
-            'Tailwind CSS',
-            'Three.js & HTML5 Canvas',
-            'Streamlit',
-            'PostgreSQL (Neon / Supabase)',
-            'Firebase RTDB',
-            'Docker',
-            'Vercel & Render',
-          ],
+          title: 'Web and infrastructure',
+          items: ['React', 'Next.js', 'Spring Boot', 'FastAPI', 'Three.js', 'PostgreSQL', 'Firebase', 'Docker'],
         },
       ],
     },
     contact: {
-      eyebrow: '04 · CONTACT',
-      title: 'Open for Internship & Engineering Opportunities',
-      desc: 'I am actively seeking AI/ML Engineer and Full-Stack Software Engineering internship opportunities in Hanoi. Reach out directly via email or GitHub.',
+      title: 'Get in touch',
+      desc: 'I’m looking for an internship in AI, NLP or web development in Hanoi. Email me about a role or a project we could work on together.',
       primaryEmailLabel: 'Contact Email',
       academicEmailLabel: 'University Email (VNU-HUS)',
       copyBtn: 'Copy',
-      sendMailBtn: 'Send Direct Email',
+      sendMailBtn: 'Email me',
       openResumeBtn: 'View Resume',
     },
     footer: {
@@ -617,11 +562,11 @@ export const UI_DICT = {
     },
     drawer: {
       close: 'Close',
-      taglineLabel: '01 · Executive summary',
-      overviewLabel: '02 · Problem & real-world solution',
-      archLabel: '03 · System architecture & data pipeline',
-      highlightsLabel: '04 · Technical highlights & algorithms',
-      techLabel: '05 · Technology stack',
+      taglineLabel: 'Summary',
+      overviewLabel: 'Approach',
+      archLabel: 'System architecture',
+      highlightsLabel: 'Technical highlights',
+      techLabel: 'Technology stack',
       pingBtn: 'Check endpoint',
       editBtn: 'Edit Project',
       githubBtn: 'Source Code',
@@ -629,7 +574,7 @@ export const UI_DICT = {
     },
     launcher: {
       eyebrow: 'PERSONAL COMMAND CENTER',
-      title: 'Dev Launcher & Operations Console',
+      title: 'Dev Launcher',
       desc: 'Fast project search, frequently opened apps, honest browser endpoint checks (Vercel, Render, Neon DB), and repository management.',
       quickSearchPlaceholder: 'Search apps, repositories, or stack...',
       frequentTitle: 'Frequently Opened',

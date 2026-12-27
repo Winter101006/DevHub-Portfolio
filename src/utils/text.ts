@@ -19,7 +19,9 @@ export function matchesSearchQuery(query: string, fields: Array<string | undefin
   const tokens = normalizedQuery.split(/\s+/).filter(Boolean);
   const haystack = normalizeText(fields.filter(Boolean).join(' '));
 
-  return tokens.every((token) => haystack.includes(token));
+  // Allow compact place names such as "hanoi" for "Hà Nội".
+  const compact = haystack.replace(/\s+/g, '');
+  return tokens.every((token) => haystack.includes(token) || compact.includes(token));
 }
 
 export function formatRelativeDate(isoDate?: string): string {
@@ -43,9 +45,14 @@ export function detectServerPlatform(url?: string): 'vercel' | 'render' | 'strea
 }
 
 export function hasValidLiveUrl(url?: string | null): boolean {
-  if (!url) return false;
-  const trimmed = url.trim();
-  return /^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(trimmed);
+  if (!url || /\s/.test(url.trim())) return false;
+  try {
+    const parsed = new URL(url);
+    return ['https:', 'http:'].includes(parsed.protocol) &&
+      Boolean(parsed.hostname) && !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
 }
 
 /**

@@ -5,53 +5,60 @@ import type {
   ProjectConfigEntry,
   ProjectsConfigFile,
 } from '../types/project';
+import {
+  projectConfigKey,
+  readProjectConfigOverride,
+  serializeProjectConfigOverride,
+} from '../utils/projectConfigStorage';
 
+// Keep the existing key so an older browser snapshot can be rebased before its first edit.
 const CONFIG_STORAGE_KEY = 'devhub_projects_config_override_v2';
 
-function cloneDefaultConfig(): ProjectsConfigFile {
-  return JSON.parse(JSON.stringify(DEFAULT_PROJECTS_CONFIG)) as ProjectsConfigFile;
+function hasLocalChanges(config: ProjectsConfigFile): boolean {
+  const defaults = DEFAULT_PROJECTS_CONFIG;
+  const hiddenKeys = (names: string[]) => [...new Set(names.map((name) => name.toLowerCase()))].sort();
+  return JSON.stringify(config.pinnedProjects) !== JSON.stringify(defaults.pinnedProjects) ||
+    JSON.stringify(config.customProjects) !== JSON.stringify(defaults.customProjects) ||
+    JSON.stringify(hiddenKeys(config.hiddenRepoNames)) !== JSON.stringify(hiddenKeys(defaults.hiddenRepoNames));
 }
 
-function loadInitialConfig(): { config: ProjectsConfigFile; hasLocalEdits: boolean } {
+function loadConfig(): { config: ProjectsConfigFile; hasLocalEdits: boolean } {
   try {
     const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as ProjectsConfigFile;
-      if (
-        parsed &&
-        Array.isArray(parsed.pinnedProjects) &&
-        Array.isArray(parsed.hiddenRepoNames) &&
-        Array.isArray(parsed.customProjects)
-      ) {
-        return { config: parsed, hasLocalEdits: true };
-      }
+      const config = readProjectConfigOverride(DEFAULT_PROJECTS_CONFIG, JSON.parse(raw));
+      return { config, hasLocalEdits: hasLocalChanges(config) };
     }
   } catch {
-    // Fallback to default config
+    // The published configuration remains usable when browser storage is unavailable.
   }
-  return { config: cloneDefaultConfig(), hasLocalEdits: false };
+  return { config: DEFAULT_PROJECTS_CONFIG, hasLocalEdits: false };
 }
 
 export function useProjectManager() {
-  const [{ config, hasLocalEdits }, setState] = useState(loadInitialConfig);
+  const [{ config, hasLocalEdits }, setState] = useState(loadConfig);
 
-  const persistConfig = useCallback((next: ProjectsConfigFile, edited = true) => {
-    setState({ config: next, hasLocalEdits: edited });
+  const updateConfig = useCallback((update: (config: ProjectsConfigFile) => ProjectsConfigFile) => {
     try {
-      if (edited) {
-        localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(next));
+      const current = loadConfig();
+      const next = update(current.config);
+      const hasEdits = hasLocalChanges(next);
+      if (hasEdits) {
+        localStorage.setItem(CONFIG_STORAGE_KEY, serializeProjectConfigOverride(DEFAULT_PROJECTS_CONFIG, next));
       } else {
         localStorage.removeItem(CONFIG_STORAGE_KEY);
       }
+      setState({ config: next, hasLocalEdits: hasEdits });
+      return true;
     } catch {
-      // Ignore storage errors
+      return false;
     }
   }, []);
 
   useEffect(() => {
     const handleStorage = (e: StorageEvent) => {
-      if (e.key === CONFIG_STORAGE_KEY) {
-        setState(loadInitialConfig());
+      if (e.key === CONFIG_STORAGE_KEY || e.key === null) {
+        setState(loadConfig());
       }
     };
     window.addEventListener('storage', handleStorage);
@@ -59,44 +66,38 @@ export function useProjectManager() {
   }, []);
 
   const toggleVisibility = useCallback(
-    (identifier: string) => {
+    (identifier: string) => updateConfig((current) => {
       const lower = identifier.toLowerCase();
-      const exists = config.hiddenRepoNames.some((n) => n.toLowerCase() === lower);
+      const exists = current.hiddenRepoNames.some((n) => n.toLowerCase() === lower);
       const hiddenRepoNames = exists
-        ? config.hiddenRepoNames.filter((n) => n.toLowerCase() !== lower)
-        : [...config.hiddenRepoNames, identifier];
+        ? current.hiddenRepoNames.filter((n) => n.toLowerCase() !== lower)
+        : [...current.hiddenRepoNames, identifier];
 
-      persistConfig({ ...config, hiddenRepoNames });
-    },
-    [config, persistConfig]
+      return { ...current, hiddenRepoNames };
+    }),
+    [updateConfig]
   );
 
   const togglePin = useCallback(
-    (project: DevHubProject) => {
+    (project: DevHubProject) => updateConfig((current) => {
       const key = (project.repoName || project.id).toLowerCase();
 
-      // If it's a custom project in customProjects, toggle its pinned flag in place
-      const customIdx = config.customProjects.findIndex(
+      const customIdx = current.customProjects.findIndex(
         (c) => c.id.toLowerCase() === project.id.toLowerCase()
       );
       if (customIdx !== -1 && project.source === 'custom' && !project.repoName) {
-        const updatedCustom = config.customProjects.map((item, idx) =>
-          idx === customIdx ? { ...item, pinned: !project.pinned } : item
+        const customProjects = current.customProjects.map((item, idx) =>
+          idx === customIdx ? { ...item, pinned: !item.pinned } : item
         );
-        persistConfig({ ...config, customProjects: updatedCustom });
-        return;
+        return { ...current, customProjects };
       }
 
-      // If it already exists in pinnedProjects, toggle its pinned flag while keeping rich copy
-      const pinnedIdx = config.pinnedProjects.findIndex(
-        (p) => (p.repoName || p.id).toLowerCase() === key
-      );
+      const pinnedIdx = current.pinnedProjects.findIndex((p) => projectConfigKey(p) === key);
       if (pinnedIdx !== -1) {
-        const updatedPinned = config.pinnedProjects.map((item, idx) =>
-          idx === pinnedIdx ? { ...item, pinned: !project.pinned } : item
+        const pinnedProjects = current.pinnedProjects.map((item, idx) =>
+          idx === pinnedIdx ? { ...item, pinned: !(item.pinned ?? true) } : item
         );
-        persistConfig({ ...config, pinnedProjects: updatedPinned });
-        return;
+        return { ...current, pinnedProjects };
       }
 
       // Otherwise promote this GitHub repo into pinnedProjects
@@ -122,101 +123,60 @@ export function useProjectManager() {
         pinned: true,
       };
 
-      persistConfig({
-        ...config,
-        pinnedProjects: [newEntry, ...config.pinnedProjects],
-      });
-    },
-    [config, persistConfig]
+      return { ...current, pinnedProjects: [newEntry, ...current.pinnedProjects] };
+    }),
+    [updateConfig]
   );
 
   const addOrUpdateProject = useCallback(
-    (entry: ProjectConfigEntry, isEditingExisting: boolean) => {
-      const key = (entry.repoName || entry.id).toLowerCase();
-
-      if (isEditingExisting) {
-        const inPinned = config.pinnedProjects.some(
-          (p) => (p.repoName || p.id).toLowerCase() === key
-        );
-        const inCustom = config.customProjects.some(
-          (c) => c.id.toLowerCase() === entry.id.toLowerCase()
-        );
-
-        if (inPinned) {
-          persistConfig({
-            ...config,
-            pinnedProjects: config.pinnedProjects.map((p) =>
-              (p.repoName || p.id).toLowerCase() === key
-                ? {
-                    ...p,
-                    ...entry,
-                    year: entry.year ?? p.year,
-                    order: entry.order ?? p.order,
-                    architectureSummary:
-                      entry.architectureSummary ?? p.architectureSummary,
-                    metrics: entry.metrics ?? p.metrics,
-                    accentColor: entry.accentColor ?? p.accentColor,
-                  }
-                : p
-            ),
-          });
-          return;
-        }
-        if (inCustom) {
-          persistConfig({
-            ...config,
-            customProjects: config.customProjects.map((c) =>
-              c.id.toLowerCase() === entry.id.toLowerCase()
-                ? {
-                    ...c,
-                    ...entry,
-                    year: entry.year ?? c.year,
-                    order: entry.order ?? c.order,
-                    architectureSummary:
-                      entry.architectureSummary ?? c.architectureSummary,
-                    metrics: entry.metrics ?? c.metrics,
-                    accentColor: entry.accentColor ?? c.accentColor,
-                  }
-                : c
-            ),
-          });
-          return;
-        }
-        // Editing a plain GitHub repo -> store override in pinnedProjects
-        persistConfig({
-          ...config,
-          pinnedProjects: [entry, ...config.pinnedProjects],
-        });
-        return;
+    (
+      entry: ProjectConfigEntry,
+      isEditingExisting: boolean,
+      changedFields?: (keyof ProjectConfigEntry)[]
+    ) => updateConfig((current) => {
+      if (!isEditingExisting) {
+        return { ...current, customProjects: [entry, ...current.customProjects] };
       }
-
-      // Adding a brand new custom project
-      persistConfig({
-        ...config,
-        customProjects: [entry, ...config.customProjects],
-      });
-    },
-    [config, persistConfig]
+      if (changedFields?.length === 0) return current;
+      const key = projectConfigKey(entry);
+      const updates = Object.fromEntries(
+        (changedFields ?? Object.keys(entry) as (keyof ProjectConfigEntry)[])
+          .filter((field) => entry[field] !== undefined)
+          .map((field) => [field, entry[field]])
+      );
+      const matches = (project: ProjectConfigEntry) => projectConfigKey(project) === key;
+      const patch = (project: ProjectConfigEntry) =>
+        matches(project) ? { ...project, ...updates } : project;
+      if (current.pinnedProjects.some(matches)) {
+        return { ...current, pinnedProjects: current.pinnedProjects.map(patch) };
+      }
+      if (current.customProjects.some(matches)) {
+        return { ...current, customProjects: current.customProjects.map(patch) };
+      }
+      // An edited GitHub repository without a curated entry needs an override.
+      return entry.repoName
+        ? { ...current, pinnedProjects: [entry, ...current.pinnedProjects] }
+        : { ...current, customProjects: [entry, ...current.customProjects] };
+    }),
+    [updateConfig]
   );
 
   const deleteCustomProject = useCallback(
-    (id: string) => {
+    (id: string) => updateConfig((current) => {
       const lower = id.toLowerCase();
-      persistConfig({
-        ...config,
-        customProjects: config.customProjects.filter((c) => c.id.toLowerCase() !== lower),
-        pinnedProjects: config.pinnedProjects.filter(
+      return {
+        ...current,
+        customProjects: current.customProjects.filter((c) => c.id.toLowerCase() !== lower),
+        pinnedProjects: current.pinnedProjects.filter(
           (p) => !(p.id.toLowerCase() === lower && !p.repoName)
         ),
-        hiddenRepoNames: config.hiddenRepoNames.filter((h) => h.toLowerCase() !== lower),
-      });
-    },
-    [config, persistConfig]
+        hiddenRepoNames: current.hiddenRepoNames.filter((h) => h.toLowerCase() !== lower),
+      };
+    }),
+    [updateConfig]
   );
 
-  const resetToDefault = useCallback(() => {
-    persistConfig(cloneDefaultConfig(), false);
-  }, [persistConfig]);
+  const resetToDefault = useCallback(() => updateConfig(() => DEFAULT_PROJECTS_CONFIG), [updateConfig]);
 
   return {
     config,

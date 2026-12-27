@@ -10,7 +10,7 @@ import {
   RefreshCw,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getCategoryLabel, localizeProject, UI_DICT } from '../data/i18n';
 import { CATEGORY_MAP } from '../data/projectsConfig';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
@@ -18,6 +18,7 @@ import type { DevHubProject, Language, ServerHealthRecord } from '../types/proje
 import { hasValidLiveUrl, isSpecificRepoUrl } from '../utils/text';
 import { ProjectIcon, ServerStatusPill } from './ProjectIcon';
 import { ProjectVisualPreview } from './ProjectVisualPreview';
+import { GpaPreview } from './GpaPreview';
 
 interface ProjectDetailModalProps {
   project: DevHubProject | null;
@@ -25,7 +26,7 @@ interface ProjectDetailModalProps {
   health?: ServerHealthRecord;
   onClose: () => void;
   onPingServer: (project: DevHubProject) => void;
-  onEditProject: (project: DevHubProject) => void;
+  onEditProject?: (project: DevHubProject) => void;
 }
 
 export function ProjectDetailModal({
@@ -37,6 +38,7 @@ export function ProjectDetailModal({
   onEditProject,
 }: ProjectDetailModalProps) {
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
 
   const dialogRef = useModalFocusTrap<HTMLDivElement>({
     open: Boolean(project),
@@ -44,7 +46,14 @@ export function ProjectDetailModal({
   });
 
   useEffect(() => {
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
     if (project) setCopiedSummary(false);
+    return () => {
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+    };
   }, [project]);
 
   if (!project) return null;
@@ -60,16 +69,23 @@ export function ProjectDetailModal({
     const lines = [
       `${localized.title} (${localized.year})`,
       localized.tagline,
+      window.location.origin + window.location.pathname + window.location.hash,
       hasDemo ? `Live: ${localized.liveUrl}` : '',
       hasRepo ? `GitHub: ${localized.githubUrl}` : '',
-      localized.architectureSummary ? `Architecture: ${localized.architectureSummary}` : '',
-      `Stack: ${localized.techStack.join(', ')}`,
+      localized.architectureSummary ? `${lang === 'vi' ? 'Kiến trúc' : 'Architecture'} · ${localized.architectureSummary}` : '',
+      localized.techStack.length > 0
+        ? `${lang === 'vi' ? 'Công nghệ' : 'Stack'} · ${localized.techStack.join(', ')}`
+        : '',
     ].filter(Boolean);
 
     try {
       await navigator.clipboard.writeText(lines.join('\n'));
       setCopiedSummary(true);
-      setTimeout(() => setCopiedSummary(false), 2000);
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedSummary(false);
+        copyTimerRef.current = null;
+      }, 2000);
     } catch {
       // ignore
     }
@@ -87,12 +103,12 @@ export function ProjectDetailModal({
         aria-modal="true"
         aria-labelledby="project-detail-title"
         tabIndex={-1}
-        className="flex h-full w-full max-w-2xl flex-col border-l border-indigo-100 bg-white shadow-2xl outline-none dark:border-indigo-500/20 dark:bg-[#0E1322]"
+        className="flex h-full w-full max-w-2xl [overflow-wrap:anywhere] flex-col border-l border-slate-200 bg-white shadow-2xl outline-none dark:border-white/10 dark:bg-[#0e172a]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Bar */}
-        <div className="flex items-start justify-between gap-4 border-b border-indigo-100/80 px-5 py-4 dark:border-indigo-500/15 sm:px-6 sm:py-5">
-          <div className="flex min-w-0 items-start gap-3.5">
+        <div className="flex items-start justify-between gap-2 border-b border-indigo-100/80 px-4 py-3 dark:border-indigo-500/15 sm:gap-4 sm:px-6 sm:py-5">
+          <div className="flex min-w-0 items-start gap-3.5 max-[420px]:[&>div:first-child]:hidden">
             <ProjectIcon
               icon={localized.icon}
               accentColor={localized.accentColor}
@@ -109,7 +125,7 @@ export function ProjectDetailModal({
                 <span className="font-mono text-xs font-semibold tabular-nums text-slate-400">
                   {localized.year}
                 </span>
-                {hasDemo && (
+                {hasDemo && onEditProject && (
                   <ServerStatusPill
                     project={localized}
                     health={health}
@@ -121,7 +137,7 @@ export function ProjectDetailModal({
 
               <h2
                 id="project-detail-title"
-                className="mt-2 text-lg font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-2xl"
+                className="mt-2 text-base font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-2xl"
               >
                 {localized.title}
               </h2>
@@ -131,6 +147,7 @@ export function ProjectDetailModal({
           <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
+              aria-label={lang === 'vi' ? 'Chép tóm tắt' : 'Copy summary'}
               onClick={handleCopySummary}
               className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-500/25 dark:bg-indigo-500/15 dark:text-indigo-300"
             >
@@ -145,7 +162,7 @@ export function ProjectDetailModal({
                 <>
                   <Copy className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">
-                    {lang === 'vi' ? 'Chép tóm tắt' : 'Copy specs'}
+                    {lang === 'vi' ? 'Chép tóm tắt' : 'Copy summary'}
                   </span>
                 </>
               )}
@@ -165,7 +182,7 @@ export function ProjectDetailModal({
         {/* Scrollable Content */}
         <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-6 sm:py-6">
           {/* Live Endpoint Banner */}
-          {hasDemo && (
+          {hasDemo && onEditProject && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/50 px-4 py-3 dark:border-indigo-500/20 dark:bg-indigo-500/10">
               <a
                 href={localized.liveUrl}
@@ -186,12 +203,11 @@ export function ProjectDetailModal({
             </div>
           )}
 
-          {/* Visual Proof Preview */}
-          <ProjectVisualPreview project={localized} lang={lang} />
+          {localized.id === 'GPA-Huan' ? <GpaPreview lang={lang} /> : <ProjectVisualPreview project={localized} />}
 
           {/* Metrics Row */}
           {localized.metrics && localized.metrics.length > 0 && (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 [&>*]:min-w-0">
               {localized.metrics.map((metric) => (
                 <div
                   key={metric.label}
@@ -242,63 +258,71 @@ export function ProjectDetailModal({
           )}
 
           {/* 04 · Technical Highlights */}
-          <div>
-            <div className="flex items-center gap-2 font-mono text-xs font-bold text-indigo-600 dark:text-indigo-300">
-              <Cpu className="h-4 w-4 text-violet-500" />
-              <span>{t.highlightsLabel}</span>
+          {localized.technicalHighlights.length > 0 && (
+            <div>
+              <div className="flex items-center gap-2 font-mono text-xs font-bold text-indigo-600 dark:text-indigo-300">
+                <Cpu className="h-4 w-4 text-violet-500" />
+                <span>{t.highlightsLabel}</span>
+              </div>
+              <ul className="mt-3 space-y-2.5">
+                {localized.technicalHighlights.map((point, index) => (
+                  <li
+                    key={index}
+                    className="flex items-start gap-2.5 rounded-2xl border border-indigo-100/70 bg-slate-50/70 p-3.5 text-sm leading-relaxed text-slate-700 dark:border-indigo-500/15 dark:bg-[#131B2E]/60 dark:text-slate-200"
+                  >
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <ul className="mt-3 space-y-2.5">
-              {localized.technicalHighlights.map((point, index) => (
-                <li
-                  key={index}
-                  className="flex items-start gap-2.5 rounded-2xl border border-indigo-100/70 bg-slate-50/70 p-3.5 text-sm leading-relaxed text-slate-700 dark:border-indigo-500/15 dark:bg-[#131B2E]/60 dark:text-slate-200"
-                >
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          )}
 
           {/* 05 · Tech Stack */}
-          <div>
-            <div className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-300">
-              {t.techLabel}
+          {localized.techStack.length > 0 && (
+            <div>
+              <div className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-300">
+                {t.techLabel}
+              </div>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {localized.techStack.map((tech) => (
+                  <span
+                    key={tech}
+                    className="rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-1 font-mono text-xs font-semibold text-indigo-700 dark:border-indigo-500/20 dark:bg-indigo-500/15 dark:text-indigo-200"
+                  >
+                    {tech}
+                  </span>
+                ))}
+              </div>
             </div>
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {localized.techStack.map((tech) => (
-                <span
-                  key={tech}
-                  className="rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-1 font-mono text-xs font-semibold text-indigo-700 dark:border-indigo-500/20 dark:bg-indigo-500/15 dark:text-indigo-200"
-                >
-                  {tech}
-                </span>
-              ))}
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Footer Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-indigo-100/80 bg-slate-50/80 px-5 py-4 dark:border-indigo-500/15 dark:bg-[#0B0F19] sm:px-6">
-          <button
+        {(onEditProject || hasRepo || hasDemo) && <div className="flex flex-wrap items-center justify-between gap-2 border-t border-indigo-100/80 bg-slate-50/80 px-3 py-3 dark:border-indigo-500/15 dark:bg-[#0a101e] sm:px-6 sm:py-4">
+          {onEditProject && <button
             type="button"
             onClick={() => onEditProject(project)}
+            aria-label={t.editBtn}
+            title={t.editBtn}
             className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
           >
             <Edit3 className="h-3.5 w-3.5" />
-            <span>{t.editBtn}</span>
-          </button>
+            <span className="hidden sm:inline">{t.editBtn}</span>
+          </button>}
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="ml-auto flex flex-wrap items-center gap-2 max-sm:[&>a]:h-10 max-sm:[&>a]:px-3">
             {hasRepo && (
               <a
                 href={localized.githubUrl}
+                aria-label={t.githubBtn}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-800 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-white/15 dark:bg-white/[0.05] dark:text-white"
               >
                 <Github className="h-3.5 w-3.5" />
-                <span>{t.githubBtn}</span>
+                <span className="hidden sm:inline">{t.githubBtn}</span>
+                <span className="sm:hidden">GitHub</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </a>
             )}
@@ -314,7 +338,7 @@ export function ProjectDetailModal({
               </a>
             )}
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   );
